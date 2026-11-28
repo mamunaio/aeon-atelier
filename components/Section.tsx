@@ -68,24 +68,6 @@ export function Rail({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('resize', syncScroll)
   }, [])
 
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const onWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return
-      const max = el.scrollWidth - el.clientWidth
-      if (max <= 0) return
-      const atStart = el.scrollLeft <= 1
-      const atEnd = el.scrollLeft >= max - 1
-      if ((e.deltaY > 0 && !atEnd) || (e.deltaY < 0 && !atStart)) {
-        e.preventDefault()
-        el.scrollLeft += e.deltaY
-      }
-    }
-    el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
-  }, [])
-
   const scroll = (dir: number) => {
     ref.current?.scrollBy({ left: dir * (ref.current.clientWidth * 0.8), behavior: 'smooth' })
   }
@@ -95,7 +77,7 @@ export function Rail({ children }: { children: ReactNode }) {
       <div
         ref={ref}
         onScroll={syncScroll}
-        className="flex gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-3 -mx-1 px-1"
+        className="flex gap-4 overflow-x-auto no-scrollbar snap-x snap-proximity pb-3 -mx-1 px-1"
       >
         {children}
       </div>
