@@ -61,3 +61,6 @@ Desktop.ini
 # Tooling
 # ---------------------------------------------------------------------------
 .claude/
+
+# Customizer local test uploads
+public/uploads/

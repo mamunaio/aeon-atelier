@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from '../../lib/router'
 import { Home, Grid3x3, Search, ShoppingBag, User } from 'lucide-react'
 import { motion } from 'framer-motion'
@@ -11,6 +12,8 @@ import { useAuth } from '../../store/auth'
 export function MobileNav() {
   const { t } = useI18n()
   const location = useLocation()
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
   const count = useCart((s) => s.count())
   const { setSearchOpen } = useUI()
   const user = useAuth((s) => s.user)
@@ -19,7 +22,7 @@ export function MobileNav() {
     { to: '/', icon: Home, label: t('nav.home') },
     { to: '/shop', icon: Grid3x3, label: t('nav.categories') },
     { action: () => setSearchOpen(true), icon: Search, label: t('nav.search') },
-    { to: '/cart', icon: ShoppingBag, label: t('nav.cart'), badge: count },
+    { to: '/cart', icon: ShoppingBag, label: t('nav.cart'), badge: mounted ? count : 0 },
     { to: user ? '/account' : '/account/signin', icon: User, label: t('nav.account') },
   ]
 

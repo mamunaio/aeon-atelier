@@ -171,6 +171,8 @@ export interface CartItem {
   kind: GarmentKind
   customization?: DesignElement[]
   customizationLabel?: string
+  previewImage?: string
+  designJson?: unknown
   stock: StockStatus
 }
 

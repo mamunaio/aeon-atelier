@@ -23,12 +23,6 @@ export function SectionHeader({
   return (
     <div className="flex items-end justify-between gap-4 mb-7">
       <div>
-        {eyebrow && (
-          <div className="inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.22em] text-[#9E988E] mb-2">
-            <span className="h-1 w-1 rounded-full bg-[#E03E36]" />
-            {eyebrow}
-          </div>
-        )}
         <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-[-0.02em] text-[#F2EFE9]">
           {title}
         </h2>

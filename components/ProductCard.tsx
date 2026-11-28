@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useNavigate } from '../lib/router'
 import { motion } from 'framer-motion'
-import { Heart, Eye, ShoppingBag, Wand2, GitCompare } from 'lucide-react'
+import { Heart, Eye, ShoppingBag, Wand2, ArrowLeftRight } from 'lucide-react'
 import type { Product } from '../types'
 import { Garment } from './Garment'
 import { getProductDemoPhotos } from '../data/productImages'
@@ -19,9 +19,10 @@ interface Props {
   onQuickView?: (p: Product) => void
   index?: number
   reason?: string
+  lockedColor?: string
 }
 
-export function ProductCard({ product, onQuickView, index = 0, reason }: Props) {
+export function ProductCard({ product, onQuickView, index = 0, reason, lockedColor }: Props) {
   const { t } = useI18n()
   const navigate = useNavigate()
   const wishlist = useWishlist()
@@ -31,11 +32,21 @@ export function ProductCard({ product, onQuickView, index = 0, reason }: Props) 
   const [styleIdx, setStyleIdx] = useState(0)
   const [hover, setHover] = useState(false)
   const [imgFailed, setImgFailed] = useState(false)
+  const [mounted, setMounted] = useState(false)
   const artRef = useRef<HTMLDivElement>(null)
 
-  // Gently auto-cycle garment colorways when idle (staggered per card, paused on hover)
+  useEffect(() => setMounted(true), [])
+
+  // Lock to filtered color when a color filter is active
   useEffect(() => {
-    if (hover || reduceMotion || (product.colors.length <= 1 && product.styles.length <= 1)) return
+    if (!lockedColor) return
+    const idx = product.colors.findIndex((c) => c.name === lockedColor)
+    if (idx >= 0) setColorIdx(idx)
+  }, [lockedColor, product.colors])
+
+  // Gently auto-cycle garment colorways when idle (staggered per card, paused on hover or color filter)
+  useEffect(() => {
+    if (lockedColor || hover || reduceMotion || (product.colors.length <= 1 && product.styles.length <= 1)) return
     const delay = 5500 + (index % 5) * 900
     const id = setInterval(() => {
       if (product.colors.length > 1) {
@@ -46,10 +57,12 @@ export function ProductCard({ product, onQuickView, index = 0, reason }: Props) 
       }
     }, delay)
     return () => clearInterval(id)
-  }, [hover, reduceMotion, product.colors.length, product.styles.length, index])
+  }, [lockedColor, hover, reduceMotion, product.colors.length, product.styles.length, index])
 
-  const wished = wishlist.has(product.id)
-  const inCompare = wishlist.inCompare(product.id)
+  const rawWished = wishlist.has(product.id)
+  const rawInCompare = wishlist.inCompare(product.id)
+  const wished = mounted && rawWished
+  const inCompare = mounted && rawInCompare
   const color = product.colors[colorIdx]
   const style = product.styles[styleIdx]
   const pct = discountPct(product.price, product.compareAt)
@@ -59,14 +72,23 @@ export function ProductCard({ product, onQuickView, index = 0, reason }: Props) 
   const isLimited = product.collections.includes('limited')
   const soldOut = product.stock === 'out_of_stock'
 
-  // Single restrained editorial tag (no stacked discount pills)
+  // Bespoke circular corner seal (round shape: Discount, Limited, New)
   const editorialTag = pct
-    ? { label: `−${pct}%`, accent: true }
+    ? {
+        label: `-${pct}%`,
+        cls: 'bg-[#E03E36] border-[#E03E36] text-white shadow-[0_6px_18px_rgba(224,62,54,0.35)]',
+      }
     : isLimited
-      ? { label: 'Limited', accent: false }
-      : isNew
-        ? { label: t('misc.new'), accent: false }
-        : null
+    ? {
+        label: 'LTD',
+        cls: 'bg-[#0B0B0E]/90 backdrop-blur-md border-[#C6A87C]/60 text-[#E5C99B]',
+      }
+    : isNew
+    ? {
+        label: 'NEW',
+        cls: 'bg-[#0B0B0E]/90 backdrop-blur-md border-white/25 text-[#F2EFE9]',
+      }
+    : null
 
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -80,23 +102,21 @@ export function ProductCard({ product, onQuickView, index = 0, reason }: Props) 
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-40px' }}
-      transition={{ duration: 0.5, delay: Math.min(index * 0.04, 0.28), ease: [0.16, 1, 0.3, 1] }}
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, delay: Math.min(index * 0.03, 0.2), ease: [0.16, 1, 0.3, 1] }}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       className="group relative"
     >
       <Link to={`/product/${product.slug}`} className="block">
         <div className="relative overflow-hidden rounded-2xl bg-[#0D0D10] border border-white/10 hover:border-white/25 transition-[border-color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:shadow-[0_16px_40px_rgba(0,0,0,0.65)]">
-          {/* Top-left single editorial tag */}
+          {/* Top-left circular seal */}
           {editorialTag && (
-            <div className="absolute top-3.5 left-3.5 z-20 inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em]">
-              <span className={`h-1 w-1 rounded-full ${editorialTag.accent ? 'bg-[#E03E36]' : 'bg-[#9E988E]'}`} />
-              <span className={editorialTag.accent ? 'text-[#E03E36] font-semibold' : 'text-[#C7C1B8]'}>
-                {editorialTag.label}
-              </span>
+            <div
+              className={`absolute top-3 left-3 z-20 h-10 w-10 rounded-full border grid place-items-center text-[10px] font-mono font-semibold tracking-tight tabular-nums select-none ${editorialTag.cls}`}
+            >
+              {editorialTag.label}
             </div>
           )}
 
@@ -122,21 +142,37 @@ export function ProductCard({ product, onQuickView, index = 0, reason }: Props) 
               <Heart size={14} fill={wished ? 'currentColor' : 'none'} />
             </button>
 
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault()
-                wishlist.toggleCompare(product.id)
-              }}
-              className={`grid place-items-center h-8 w-8 rounded-full border backdrop-blur-md transition-[opacity,transform,background-color,border-color,color] duration-200 active:scale-[0.94] ${hover || inCompare ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-2 pointer-events-none'
-                } ${inCompare
-                  ? 'bg-white/15 border-white/35 text-[#F2EFE9]'
-                  : 'bg-black/45 border-white/10 text-[#B4AEA4] hover:text-[#F2EFE9] hover:border-white/25'
+            <div className="relative group/cmp">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault()
+                  wishlist.toggleCompare(product.id)
+                  pushToast({
+                    kind: inCompare ? 'info' : 'success',
+                    title: inCompare ? 'Removed from Compare' : 'Added to Compare',
+                    desc: product.name,
+                  })
+                }}
+                title={inCompare ? 'Remove from Compare' : t('action.compare')}
+                className={`grid place-items-center h-8 w-8 rounded-full border backdrop-blur-md transition-[opacity,transform,background-color,border-color,color] duration-200 active:scale-[0.94] ${
+                  hover || inCompare ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-2 pointer-events-none'
+                } ${
+                  inCompare
+                    ? 'bg-[#E03E36]/20 border-[#E03E36]/50 text-[#E03E36]'
+                    : 'bg-black/45 border-white/10 text-[#B4AEA4] hover:text-[#F2EFE9] hover:border-white/25'
                 }`}
-              aria-label={t('action.compare')}
-            >
-              <GitCompare size={13} />
-            </button>
+                aria-label={t('action.compare')}
+              >
+                <ArrowLeftRight size={13} />
+              </button>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-10 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-[#0B0B0E]/90 border border-white/15 px-2.5 py-1 text-[10px] font-mono uppercase tracking-[0.14em] text-[#F2EFE9] opacity-0 translate-x-1 group-hover/cmp:opacity-100 group-hover/cmp:translate-x-0 transition-[opacity,transform] duration-150 shadow-lg"
+              >
+                {inCompare ? 'In Compare' : t('action.compare')}
+              </span>
+            </div>
           </div>
 
           {/* Studio Garment Frame */}

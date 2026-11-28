@@ -23,8 +23,11 @@ export function useAddToCart() {
       size?: string
       fabric?: string
       qty?: number
+      priceOverride?: number
       customization?: DesignElement[]
       customizationLabel?: string
+      previewImage?: string
+      designJson?: unknown
       origin?: { x: number; y: number }
     } = {}
   ) {
@@ -36,7 +39,7 @@ export function useAddToCart() {
     add({
       productId: product.id,
       name: product.name,
-      price: product.price,
+      price: opts.priceOverride ?? product.price,
       qty: opts.qty ?? 1,
       styleId: style.id,
       styleName: style.name,
@@ -47,6 +50,8 @@ export function useAddToCart() {
       kind: product.kind,
       customization: opts.customization,
       customizationLabel: opts.customizationLabel,
+      previewImage: opts.previewImage,
+      designJson: opts.designJson,
       stock: product.stock,
     })
 

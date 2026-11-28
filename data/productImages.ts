@@ -72,12 +72,12 @@ const PHOTO_POOL: Record<GarmentKind, string[]> = {
     'https://cdn.dummyjson.com/product-images/mens-shoes/sports-sneakers-off-white-red/1.webp',
   ],
   cap: [
-    'https://cdn.dummyjson.com/product-images/sunglasses/black-sun-glasses/1.webp',
-    'https://cdn.dummyjson.com/product-images/sunglasses/classic-sun-glasses/1.webp',
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Baseball_cap.jpg?width=640',
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Basecap_New_York_Yankees.jpg?width=640',
   ],
   hat: [
-    'https://cdn.dummyjson.com/product-images/sunglasses/classic-sun-glasses/2.webp',
-    'https://cdn.dummyjson.com/product-images/sunglasses/black-sun-glasses/2.webp',
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Fedora_hat.jpg?width=640',
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Baseball_cap.jpg?width=640',
   ],
   belt: [
     'https://cdn.dummyjson.com/product-images/mens-watches/brown-leather-belt-watch/1.webp',

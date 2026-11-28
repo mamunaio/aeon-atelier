@@ -88,9 +88,17 @@ export default function Cart() {
                   exit={{ opacity: 0, x: -30, height: 0, marginBottom: 0 }}
                   className="glass-card rounded-2xl p-4 flex gap-4"
                 >
-                  <Link to={p ? `/product/${p.slug}` : '/shop'} className="relative h-24 w-24 sm:h-28 sm:w-28 rounded-xl glass grid place-items-center shrink-0 p-2" style={{ background: `radial-gradient(90% 80% at 50% 20%, ${item.colorHex}22, transparent)` }}>
-                    <Garment kind={item.kind} color={item.colorHex} className="h-full w-full" />
-                    {item.customization && <span className="absolute -top-1.5 -right-1.5 h-6 w-6 grid place-items-center rounded-full bg-aurora-gradient text-white"><Wand2 size={12} /></span>}
+                  <Link to={p ? `/product/${p.slug}` : '/shop'} className="relative h-24 w-24 sm:h-28 sm:w-28 rounded-xl bg-[#141418] border border-white/10 grid place-items-center shrink-0 p-2 overflow-hidden">
+                    {item.previewImage ? (
+                      <img src={item.previewImage} alt={item.name} className="h-full w-full object-contain" />
+                    ) : (
+                      <Garment kind={item.kind} color={item.colorHex} className="h-full w-full" />
+                    )}
+                    {(item.customization || item.previewImage) && (
+                      <span className="absolute -top-1.5 -right-1.5 h-6 w-6 grid place-items-center rounded-full bg-[#E03E36] text-white">
+                        <Wand2 size={12} />
+                      </span>
+                    )}
                   </Link>
 
                   <div className="flex-1 min-w-0">

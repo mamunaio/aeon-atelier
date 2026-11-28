@@ -101,7 +101,7 @@ export function Header() {
   useEffect(() => setMounted(true), [])
   const rawCount = useCart((s) => s.count())
   const rawSubtotal = useCart((s) => s.subtotal())
-  const rawWishCount = useWishlist((s) => s.ids.length)
+  const rawWishCount = useWishlist((s) => s.ids.length + s.compareIds.length)
   const count = mounted ? rawCount : 0
   const subtotal = mounted ? rawSubtotal : 0
   const wishCount = mounted ? rawWishCount : 0
@@ -162,6 +162,7 @@ export function Header() {
   const links = [
     { id: 'shop', label: t('nav.shop'), to: '/shop', mega: 'shop' as const },
     { id: 'collections', label: t('nav.collections'), to: '/shop?view=collections', mega: 'collections' as const },
+    { id: 'lookbook', label: 'Lookbook', to: '/lookbook' },
     { id: 'customize', label: t('nav.customize'), to: '/customize' },
     { id: 'events', label: t('nav.events'), to: '/events' },
     { id: 'survey', label: t('nav.survey'), to: '/survey' },
@@ -172,6 +173,8 @@ export function Header() {
     hoveredNav ??
     (location.pathname === '/customize'
       ? 'customize'
+      : location.pathname.startsWith('/lookbook')
+      ? 'lookbook'
       : location.pathname === '/events'
       ? 'events'
       : location.pathname === '/survey'

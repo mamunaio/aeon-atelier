@@ -12,6 +12,7 @@ import { SectionHeader, Rail } from '../components/Section'
 import { Reveal } from '../components/ui/Reveal'
 import { Magnetic } from '../components/ui/MagneticButton'
 import { Garment } from '../components/Garment'
+import { TryOnShowcase } from '../features/home/TryOnShowcase'
 import { newArrivals, bestSellers, productsIn } from '../data/products'
 import { getProductDemoPhotos } from '../data/productImages'
 import { CATEGORIES } from '../data/categories'
@@ -22,10 +23,10 @@ import { useAuth } from '../store/auth'
 import type { Product, GarmentKind } from '../types'
 
 const RUNWAY_CHAPTERS = [
-  { id: '01', title: 'KARASU OVERCOAT', sub: 'Obsidian technical wool · Crimson silk lining', image: '/campaign/look-obsidian.jpg', to: '/shop?collection=premium' },
-  { id: '02', title: 'KUROGANE TRENCH', sub: '540gsm Biella virgin wool · Travertine gallery', image: '/campaign/hero-editorial.jpg', to: '/shop?collection=new' },
-  { id: '03', title: 'SABI CASHMERE', sub: '7-gauge Mongolian knitwear in alabaster bone', image: '/campaign/look-cashmere.jpg', to: '/shop?collection=best' },
-  { id: '04', title: 'KANSO ARCHIVE', sub: 'Bridle leather & Goodyear-welted footwear', image: '/campaign/look-object.jpg', to: '/shop?collection=trending' },
+  { id: '01', title: 'KARASU OVERCOAT', sub: 'Obsidian technical wool · Crimson silk lining', image: '/campaign/look-obsidian.jpg', to: '/shop?collection=premium', tone: '#111014', spot: [48, 42] as [number, number] },
+  { id: '02', title: 'KUROGANE TRENCH', sub: '540gsm Biella virgin wool · Travertine gallery', image: '/campaign/hero-editorial.jpg', to: '/shop?collection=new', tone: '#161411', spot: [52, 46] as [number, number] },
+  { id: '03', title: 'SABI CASHMERE', sub: '7-gauge Mongolian knitwear in alabaster bone', image: '/campaign/look-cashmere.jpg', to: '/shop?collection=best', tone: '#141315', spot: [50, 44] as [number, number] },
+  { id: '04', title: 'KANSO ARCHIVE', sub: 'Bridle leather & Goodyear-welted footwear', image: '/campaign/look-object.jpg', to: '/shop?collection=trending', tone: '#101417', spot: [46, 52] as [number, number] },
 ]
 
 const CATEGORY_PILLARS = [
@@ -48,7 +49,7 @@ const CATEGORY_PILLARS = [
     subs: [
       { label: 'Hoodies', to: '/shop?category=hoodies' },
       { label: 'Sweatshirts', to: '/shop?category=sweatshirts' },
-      { label: 'T-Shirts', to: '/shop?category=t-shirts' },
+      { label: 'T-Shirts', to: '/shop?category=tshirts' },
     ],
   },
   {
@@ -147,21 +148,60 @@ export default function Home() {
   return (
     <div>
       {/* ===== ATELIER SPLIT RUNWAY HERO ===== */}
-      <section className="relative overflow-hidden border-b border-white/10">
-        <div className="container-max section-pad pt-8 pb-16 sm:pt-12 sm:pb-20">
+      <section
+        className="relative overflow-hidden border-b border-white/10 transition-colors duration-1000 ease-[cubic-bezier(0.65,0,0.15,1)]"
+        style={{ backgroundColor: activeChapter.tone }}
+      >
+        {/* Solène-inspired overhead spotlight + subtle film grain */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(58% 68% at 62% 28%, rgba(255,255,255,0.08), transparent 72%), linear-gradient(180deg, transparent 60%, rgba(0,0,0,0.35))',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.06] mix-blend-screen"
+          style={{
+            backgroundImage:
+              'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'220\' height=\'220\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'.85\' numOctaves=\'2\' stitchTiles=\'stitch\'/%3E%3CfeColorMatrix values=\'0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .25 0\'/%3E%3C/filter%3E%3Crect width=\'220\' height=\'220\' filter=\'url(%23n)\'/%3E%3C/svg%3E")',
+          }}
+        />
+
+        <div className="container-max section-pad pt-8 pb-16 sm:pt-12 sm:pb-20 relative z-10">
           <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
             {/* Left Narrative + Chapter Selector */}
             <div className="lg:col-span-5 flex flex-col justify-between py-2">
               <div>
-                <div className="inline-flex items-center gap-2 text-[10px] font-mono tracking-[0.22em] uppercase text-[#9E988E] mb-5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#E03E36]" />
-                  TaioMei · FW26 Archive
+                <div className="flex items-center gap-3 text-[10px] font-mono tracking-[0.22em] uppercase text-[#9E988E] mb-5">
+                  <span className="w-7 h-px bg-[#C6A87C]/60" />
+                  FW26 Archive · Bespoke Atelier
                 </div>
 
                 <h1 className="font-display text-4xl sm:text-5xl xl:text-6xl font-semibold leading-[0.96] tracking-[-0.03em] text-[#F2EFE9] text-balance">
-                  Wear Your Style.
-                  <br />
-                  <span className="text-[#9E988E] font-normal">Create Your Identity.</span>
+                  <span className="block overflow-hidden pb-1">
+                    <motion.span
+                      initial={reduceMotion ? false : { y: '105%' }}
+                      animate={{ y: 0 }}
+                      transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }}
+                      className="block"
+                    >
+                      Wear Your Style.
+                    </motion.span>
+                  </span>
+                  <span className="block overflow-hidden pb-1">
+                    <motion.span
+                      initial={reduceMotion ? false : { y: '105%' }}
+                      animate={{ y: 0 }}
+                      transition={{ duration: 0.9, delay: 0.1, ease: [0.2, 0.8, 0.2, 1] }}
+                      className="block font-serif italic font-normal text-[#C6A87C]"
+                      style={{ fontFamily: 'var(--font-signature), Georgia, serif' }}
+                    >
+                      Create Your Identity.
+                    </motion.span>
+                  </span>
                 </h1>
 
                 <p className="mt-5 text-sm sm:text-base text-[#9E988E] max-w-md leading-relaxed">
@@ -176,9 +216,9 @@ export default function Home() {
                     </Link>
                   </Magnetic>
                   <Magnetic strength={0.14}>
-                    <Link to="/shop?view=collections" className="btn-ghost group/btn">
+                    <Link to="/lookbook" className="btn-ghost group/btn">
                       <Compass size={16} />
-                      <KineticLabel text={t('action.explore')} />
+                      <KineticLabel text="Runway Lookbook" />
                     </Link>
                   </Magnetic>
                   <Magnetic strength={0.14}>
@@ -271,10 +311,59 @@ export default function Home() {
                     />
                   </AnimatePresence>
                 </motion.div>
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/15 to-black/20" />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/20 to-black/25" />
 
-                {/* Top-right architectural index */}
-                <div className="relative z-10 p-5 sm:p-6 flex justify-end">
+                {/* Solène-style Giant Rolling Numeral */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none select-none absolute right-6 top-10 h-[0.82em] overflow-hidden italic font-normal text-[120px] sm:text-[170px] leading-[0.82] text-white/25 mix-blend-soft-light"
+                  style={{ fontFamily: 'var(--font-signature), Georgia, serif' }}
+                >
+                  <div
+                    className="transition-transform duration-700 ease-[cubic-bezier(0.65,0,0.15,1)]"
+                    style={{ transform: `translateY(${chapterIdx * -0.82}em)` }}
+                  >
+                    {RUNWAY_CHAPTERS.map((ch) => (
+                      <div key={ch.id} className="h-[0.82em] tabular-nums">
+                        {ch.id}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Solène-style Interactive Hotspot Dot on Hero Look */}
+                <Link
+                  to={activeChapter.to}
+                  aria-label={`Explore ${activeChapter.title}`}
+                  className="group/spot absolute z-20 -translate-x-1/2 -translate-y-1/2 h-9 w-9 grid place-items-center"
+                  style={{ left: `${activeChapter.spot[0]}%`, top: `${activeChapter.spot[1]}%` }}
+                >
+                  <span className="absolute inset-1 rounded-full border border-[#F2EFE9]/80 animate-ping opacity-70" />
+                  <span className="relative h-3 w-3 rounded-full bg-[#F2EFE9] shadow-[0_2px_10px_rgba(0,0,0,0.6)] group-hover/spot:bg-[#E03E36] group-hover/spot:scale-125 transition-all" />
+                  <span className="pointer-events-none absolute left-full ml-1.5 whitespace-nowrap rounded-full bg-[#0B0B0E]/90 border border-white/15 px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-[#F2EFE9] opacity-0 -translate-x-1 group-hover/spot:opacity-100 group-hover/spot:translate-x-0 transition-all">
+                    {activeChapter.title} →
+                  </span>
+                </Link>
+
+                {/* Top tick progress bar + index */}
+                <div className="relative z-10 p-5 sm:p-6 flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    {RUNWAY_CHAPTERS.map((ch, idx) => (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        onClick={() => setChapterIdx(idx)}
+                        aria-label={`Select ${ch.title}`}
+                        className="py-1.5 px-0.5"
+                      >
+                        <span
+                          className={`block w-6 rounded-full bg-[#F2EFE9] transition-all duration-300 ${
+                            idx === chapterIdx ? 'h-1 opacity-100' : 'h-0.5 opacity-30 hover:opacity-60'
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
                   <span className="text-[10px] font-mono tracking-[0.22em] uppercase text-[#C7C1B8]/80 group-hover/hero:text-[#F2EFE9] transition-colors duration-300 tabular-nums">
                     {activeChapter.id} / 04
                   </span>
@@ -432,10 +521,6 @@ export default function Home() {
               <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
                 {/* Left: Copy + Interactive Bespoke Capabilities */}
                 <div className="lg:col-span-6">
-                  <div className="inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.22em] text-[#9E988E] mb-3">
-                    <span className="h-1 w-1 rounded-full bg-[#E03E36]" />
-                    TaioMei Bespoke Studio
-                  </div>
                   <h3 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.02em] text-[#F2EFE9]">{t('home.customizeCta')}</h3>
                   <p className="mt-3 text-[#9E988E] max-w-md text-sm sm:text-base leading-relaxed">{t('home.customizeCtaSub')}</p>
 
@@ -465,10 +550,7 @@ export default function Home() {
                               className="absolute inset-0 rounded-xl bg-white/[0.06] -z-0"
                             />
                           )}
-                          <div className="relative z-10 flex items-center justify-between">
-                            <span className={`text-[10px] font-mono tabular-nums transition-colors duration-200 ${active ? 'text-[#E03E36]' : 'text-[#9E988E]/60 group-hover/pre:text-[#E03E36]'}`}>
-                              {preset.id}
-                            </span>
+                          <div className="relative z-10 flex items-center justify-end">
                             <ArrowRight
                               size={11}
                               className={`transition-[opacity,transform] duration-200 ${active ? 'opacity-100 translate-x-0 text-[#E03E36]' : 'opacity-0 -translate-x-1 group-hover/pre:opacity-70 group-hover/pre:translate-x-0'}`}
@@ -547,8 +629,11 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ===== INTERACTIVE TRY-ON SHOWCASE ===== */}
+      <TryOnShowcase />
+
       {/* ===== BEST SELLERS ===== */}
-      <section className="section-pad pt-0">
+      <section className="section-pad pt-12">
         <div className="container-max">
           <SectionHeader eyebrow={t('nav.bestSellers')} title={t('home.bestSellers')} sub={t('home.bestSellersSub')} to="/shop?sort=popular" linkLabel={t('action.viewAll')} />
           <Rail>
@@ -586,17 +671,13 @@ export default function Home() {
               className="group/card relative flex flex-col justify-between overflow-hidden rounded-2xl bg-[#0D0D10] border border-white/12 hover:border-white/30 p-7 sm:p-9 h-full transition-[border-color,opacity,box-shadow,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/dual:opacity-60 hover:!opacity-100 hover:shadow-[0_24px_60px_rgba(0,0,0,0.8)] active:scale-[0.99]"
             >
               <div>
-                <div className="flex items-center justify-between gap-4">
-                  <span className="inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-[#9E988E]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#E03E36]" />
-                    01 · Bespoke Commissions
-                  </span>
+                <div className="flex items-center justify-end">
                   <span className="h-9 w-9 rounded-full bg-white/[0.04] border border-white/10 group-hover/card:border-[#C6A87C]/50 grid place-items-center text-[#C6A87C] transition-colors duration-200">
                     <Calendar size={16} />
                   </span>
                 </div>
 
-                <h3 className="font-display text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#F2EFE9] mt-6">
+                <h3 className="font-display text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#F2EFE9] mt-4">
                   {t('home.eventCta')}
                 </h3>
                 <p className="mt-2.5 text-[#9E988E] text-sm leading-relaxed max-w-md">
@@ -622,17 +703,13 @@ export default function Home() {
               className="group/card relative flex flex-col justify-between overflow-hidden rounded-2xl bg-[#0D0D10] border border-white/12 hover:border-white/30 p-7 sm:p-9 h-full transition-[border-color,opacity,box-shadow,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/dual:opacity-60 hover:!opacity-100 hover:shadow-[0_24px_60px_rgba(0,0,0,0.8)] active:scale-[0.99]"
             >
               <div>
-                <div className="flex items-center justify-between gap-4">
-                  <span className="inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-[#9E988E]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#E03E36]" />
-                    02 · Personal Styling
-                  </span>
+                <div className="flex items-center justify-end">
                   <span className="h-9 w-9 rounded-full bg-white/[0.04] border border-white/10 group-hover/card:border-[#E03E36]/50 grid place-items-center text-[#F2EFE9] group-hover/card:text-[#E03E36] transition-colors duration-200">
                     <Compass size={16} />
                   </span>
                 </div>
 
-                <h3 className="font-display text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#F2EFE9] mt-6">
+                <h3 className="font-display text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#F2EFE9] mt-4">
                   {t('home.surveyCta')}
                 </h3>
                 <p className="mt-2.5 text-[#9E988E] text-sm leading-relaxed max-w-md">
@@ -699,10 +776,6 @@ export default function Home() {
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#09090B] via-[#09090B]/90 to-[#09090B]/65" />
 
               <div className="relative z-10 max-w-2xl">
-                <div className="inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.22em] text-[#9E988E] mb-4">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#E03E36]" />
-                  TaioMei Private Archive
-                </div>
                 <h3 className="font-display text-3xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.02] text-[#F2EFE9] text-balance">
                   Your Identity, <span className="text-[#9E988E] font-normal">Cut to Order.</span>
                 </h3>

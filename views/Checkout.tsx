@@ -191,13 +191,18 @@ export default function Checkout() {
             <div className="space-y-3 max-h-64 overflow-y-auto no-scrollbar pr-1">
               {items.map((item) => (
                 <div key={item.id} className="flex gap-3">
-                  <div className="relative h-14 w-14 rounded-lg glass grid place-items-center shrink-0 p-1.5">
-                    <Garment kind={item.kind} color={item.colorHex} className="h-full w-full" showDetail={false} />
-                    <span className="absolute -top-1.5 -right-1.5 h-5 w-5 grid place-items-center rounded-full bg-void-800 border border-white/15 text-[10px] text-white">{item.qty}</span>
+                  <div className="relative h-14 w-14 rounded-lg bg-[#141418] border border-white/10 grid place-items-center shrink-0 p-1 overflow-hidden">
+                    {item.previewImage ? (
+                      <img src={item.previewImage} alt={item.name} className="h-full w-full object-contain" />
+                    ) : (
+                      <Garment kind={item.kind} color={item.colorHex} className="h-full w-full" showDetail={false} />
+                    )}
+                    <span className="absolute -top-1.5 -right-1.5 h-5 w-5 grid place-items-center rounded-full bg-[#09090B] border border-white/20 text-[10px] text-white">{item.qty}</span>
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-sm text-white truncate">{item.name}</div>
                     <div className="text-xs text-slate-500 truncate">{item.styleName} · {item.colorName} · {item.size}</div>
+                    {item.customizationLabel && <div className="text-[11px] text-[#E03E36] truncate mt-0.5">{item.customizationLabel}</div>}
                   </div>
                   <div className="text-sm text-slate-200">{formatMoney(item.price * item.qty)}</div>
                 </div>
