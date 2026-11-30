@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type CurrencyCode = 'USD' | 'EUR' | 'GBP' | 'MYR' | 'SGD' | 'JPY'
+export type CurrencyCode = 'USD' | 'EUR' | 'GBP' | 'MYR' | 'SGD' | 'JPY' | 'CNY' | 'BDT'
 
 export interface CurrencyMeta {
   code: CurrencyCode
@@ -19,6 +19,8 @@ export const CURRENCIES: CurrencyMeta[] = [
   { code: 'MYR', symbol: 'RM', rateFromMyr: 1, region: 'Malaysia', dutyNote: 'Same-day KL courier · Free express nationwide' },
   { code: 'SGD', symbol: 'S$', rateFromMyr: 0.304, region: 'Singapore', dutyNote: 'Next-day express courier · GST included' },
   { code: 'JPY', symbol: '¥', rateFromMyr: 34.4, region: 'Japan', dutyNote: 'DDP · Express Tokyo 48h delivery' },
+  { code: 'CNY', symbol: '¥', rateFromMyr: 1.63, region: 'China', dutyNote: 'Priority SF Express · Import duties included' },
+  { code: 'BDT', symbol: '৳', rateFromMyr: 26.9, region: 'Bangladesh', dutyNote: 'Express Dhaka courier · Free over ৳8,000' },
 ]
 
 interface CurrencyState {

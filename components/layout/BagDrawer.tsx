@@ -8,6 +8,7 @@ import { useConfig } from '../../store/config'
 import { useCurrency, getCurrencyMeta } from '../../store/currency'
 import { formatMoney } from '../../lib/format'
 import { Garment } from '../Garment'
+import { getProductDemoPhotos } from '../../data/productImages'
 import { useI18n } from '../../i18n'
 
 interface BagDrawerProps {
@@ -104,8 +105,13 @@ export function BagDrawer({ open, onClose }: BagDrawerProps) {
                       transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
                       className="flex gap-3.5 p-3 rounded-xl bg-white/[0.03] border border-white/10"
                     >
-                      <div className="w-16 h-20 rounded-lg bg-[#09090B] p-1.5 grid place-items-center shrink-0">
-                        <Garment kind={item.kind} color={item.colorHex} className="w-12" />
+                      <div className="w-16 h-20 rounded-lg bg-[#09090B] overflow-hidden shrink-0 border border-white/10">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.previewImage || getProductDemoPhotos(item.kind, 0)[0]}
+                          alt={item.name}
+                          className="h-full w-full object-cover"
+                        />
                       </div>
                       <div className="flex-1 min-w-0 flex flex-col justify-between">
                         <div className="flex justify-between gap-2">

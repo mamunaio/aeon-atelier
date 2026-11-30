@@ -27,7 +27,7 @@ export function MobileNav() {
   ]
 
   return (
-    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 glass-strong border-t border-white/10 pb-[env(safe-area-inset-bottom)]">
+    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0b0b0f]/95 backdrop-blur-xl border-t border-white/10 pb-[env(safe-area-inset-bottom)]">
       <div className="grid grid-cols-5">
         {items.map((it, i) => {
           const active = it.to && location.pathname === it.to
@@ -35,17 +35,17 @@ export function MobileNav() {
           const inner = (
             <span className="relative flex flex-col items-center gap-1 py-2.5">
               <span className="relative">
-                <Icon size={21} className={active ? 'text-cyber-300' : 'text-slate-400'} />
+                <Icon size={21} className={active ? 'text-[#C6A87C]' : 'text-[#9E988E]'} />
                 {it.badge != null && it.badge > 0 && (
-                  <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 grid place-items-center rounded-full text-[9px] font-bold bg-aurora-gradient text-void-950">
+                  <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 grid place-items-center rounded-full text-[9px] font-bold bg-[#E03E36] text-white">
                     {it.badge}
                   </span>
                 )}
                 {active && (
-                  <motion.span layoutId="mobilenav-dot" className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-cyber-300" />
+                  <motion.span layoutId="mobilenav-dot" className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-[#C6A87C]" />
                 )}
               </span>
-              <span className={`text-[10px] ${active ? 'text-white' : 'text-slate-500'}`}>{it.label}</span>
+              <span className={`text-[10px] ${active ? 'text-[#F2EFE9]' : 'text-[#9E988E]'}`}>{it.label}</span>
             </span>
           )
           return it.to ? (

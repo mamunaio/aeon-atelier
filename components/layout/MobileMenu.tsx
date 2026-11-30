@@ -32,14 +32,14 @@ export function MobileMenu() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setMobileMenu(false)}
-            className="fixed inset-0 z-[55] bg-void-950/70 backdrop-blur-sm lg:hidden"
+            className="fixed inset-0 z-[55] bg-black/75 backdrop-blur-sm lg:hidden"
           />
           <motion.div
             initial={{ x: '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
             transition={{ type: 'spring', stiffness: 300, damping: 32 }}
-            className="fixed inset-y-0 left-0 z-[56] w-[85%] max-w-sm glass-strong lg:hidden overflow-y-auto"
+            className="fixed inset-y-0 left-0 z-[56] w-[85%] max-w-sm border-r border-white/15 bg-[#0b0b0f]/95 backdrop-blur-xl lg:hidden overflow-y-auto"
           >
             <div className="p-5">
               <div className="flex items-center justify-between mb-6">
@@ -71,7 +71,7 @@ export function MobileMenu() {
               </nav>
 
               <div className="mt-6">
-                <div className="text-xs uppercase tracking-widest text-cyber-300 mb-2 px-3">{t('nav.categories')}</div>
+                <div className="text-xs uppercase tracking-widest text-[#C6A87C] mb-2 px-3">{t('nav.categories')}</div>
                 <div className="grid grid-cols-2 gap-1.5">
                   {CATEGORIES.slice(0, 12).map((c) => (
                     <Link

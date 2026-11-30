@@ -5,10 +5,10 @@
 
 .to-stage {
   position: sticky;
-  top: 84px;
-  height: calc(100svh - 104px);
-  min-height: 560px;
-  max-height: 780px;
+  top: 92px;
+  height: calc(100svh - 118px);
+  min-height: 580px;
+  max-height: none;
   overflow: clip;
   border-radius: 1.5rem;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -63,11 +63,35 @@
   color: #9e988e;
 }
 
-.to-copy>p:last-child {
+.to-copy>p {
   margin: 18px 0 0;
   font-size: 14px;
   line-height: 1.6;
   color: #9e988e;
+}
+
+.to-hero-actions {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.to-scroll-cue {
+  position: absolute;
+  z-index: 4;
+  right: clamp(20px, 3.2vw, 44px);
+  bottom: clamp(22px, 4.5svh, 40px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #9e988e;
+  pointer-events: none;
 }
 
 .to-hang {
@@ -233,8 +257,8 @@
 @media (max-width: 759px) {
   .to-stage {
     top: 72px;
-    height: calc(100svh - 156px);
-    min-height: 490px;
+    height: calc(100svh - 120px);
+    min-height: 520px;
   }
 
   .to-copy {
@@ -252,7 +276,9 @@
     display: inline;
   }
 
-  .to-copy>p:last-child {
+  .to-copy>p,
+  .to-hero-actions,
+  .to-scroll-cue {
     display: none;
   }
 

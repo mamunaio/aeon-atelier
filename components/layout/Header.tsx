@@ -161,7 +161,7 @@ export function Header() {
 
   const links = [
     { id: 'shop', label: t('nav.shop'), to: '/shop', mega: 'shop' as const },
-    { id: 'collections', label: t('nav.collections'), to: '/shop?view=collections', mega: 'collections' as const },
+    { id: 'collections', label: t('nav.collections'), to: '/collections', mega: 'collections' as const },
     { id: 'lookbook', label: 'Lookbook', to: '/lookbook' },
     { id: 'customize', label: t('nav.customize'), to: '/customize' },
     { id: 'events', label: t('nav.events'), to: '/events' },
@@ -173,6 +173,8 @@ export function Header() {
     hoveredNav ??
     (location.pathname === '/customize'
       ? 'customize'
+      : location.pathname.startsWith('/collections')
+      ? 'collections'
       : location.pathname.startsWith('/lookbook')
       ? 'lookbook'
       : location.pathname === '/events'

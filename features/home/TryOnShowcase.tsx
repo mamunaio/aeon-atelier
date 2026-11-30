@@ -59,7 +59,7 @@ export function TryOnShowcase() {
       const w = st.clientWidth
       const h = st.clientHeight
       const phone = w < 760
-      const H = phone ? Math.min(h * 0.58, 520) : Math.min(h * 0.82, 860)
+      const H = phone ? Math.min(h * 0.58, 520) : Math.min(h * 0.84, 1100)
       const top = phone ? h * 0.27 : h - h * 0.05 - H
       const Hg = H * (phone ? 0.42 : 0.5)
       const gTop = top + H * 0.08
@@ -201,12 +201,12 @@ export function TryOnShowcase() {
   }, [N])
 
   return (
-    <div className="section-pad pt-0">
+    <div className="section-pad pt-4 pb-8 sm:pt-5 sm:pb-10">
       <div className="container-max">
         <section
           ref={section}
           className="to"
-          style={{ height: '380svh' }}
+          style={{ height: '300svh' }}
           aria-label="Try it on"
         >
           <div ref={stage} className="to-stage">
@@ -218,6 +218,20 @@ export function TryOnShowcase() {
                 Scroll, and the next piece comes off the rail and onto him. Same trousers, same
                 trainers; only the top layer changes.
               </p>
+              <div className="to-hero-actions">
+                <Link
+                  to="/shop"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#F2EFE9] px-5 py-2.5 text-xs font-semibold text-[#09090B] transition hover:bg-[#E03E36] hover:text-white"
+                >
+                  Shop Collection
+                </Link>
+                <Link
+                  to="/customize"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 py-2.5 text-xs font-medium text-[#F2EFE9] transition hover:border-white/30 hover:bg-white/10"
+                >
+                  Customize Your Style
+                </Link>
+              </div>
             </div>
 
             {PIECES.map((p, i) => (
@@ -276,6 +290,11 @@ export function TryOnShowcase() {
                 </li>
               ))}
             </ol>
+
+            <div className="to-scroll-cue" aria-hidden="true">
+              <span>Scroll to try on 8 pieces</span>
+              <span className="inline-block animate-bounce text-[#E03E36]">↓</span>
+            </div>
           </div>
         </section>
       </div>

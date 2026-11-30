@@ -110,7 +110,7 @@ export function ProductCard({ product, onQuickView, index = 0, reason, lockedCol
       className="group relative"
     >
       <Link to={`/product/${product.slug}`} className="block">
-        <div className="relative overflow-hidden rounded-2xl bg-[#0D0D10] border border-white/10 hover:border-white/25 transition-[border-color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:shadow-[0_16px_40px_rgba(0,0,0,0.65)]">
+        <div className="relative overflow-hidden rounded-2xl bg-[#0D0D10] border border-white/10 hover:border-[#C6A87C]/40 transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1 hover:shadow-[0_20px_48px_rgba(0,0,0,0.72)]">
           {/* Top-left circular seal */}
           {editorialTag && (
             <div
@@ -226,7 +226,7 @@ export function ProductCard({ product, onQuickView, index = 0, reason, lockedCol
                 type="button"
                 onClick={handleAdd}
                 disabled={soldOut}
-                className="flex-1 inline-flex items-center justify-center gap-2 h-9 px-3 rounded-xl bg-[#F2EFE9] text-[#09090B] hover:bg-[#E03E36] hover:text-white text-xs font-semibold active:scale-[0.98] transition-[background-color,color,transform] duration-200 disabled:opacity-40"
+                className="flex-1 inline-flex items-center justify-center gap-2 h-9 px-3 rounded-xl bg-[#F2EFE9] text-[#09090B] hover:bg-[#E03E36] hover:text-white hover:shadow-[0_8px_20px_rgba(224,62,54,0.35)] text-xs font-semibold active:scale-[0.98] transition-[background-color,color,transform,box-shadow] duration-200 disabled:opacity-40"
               >
                 <ShoppingBag size={14} />
                 {t('action.addToCart')}

@@ -70,16 +70,16 @@ body {
   }
 
   .btn {
-    @apply relative overflow-hidden inline-flex items-center justify-center gap-2.5 font-medium rounded-full transition-[background-color,border-color,color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] select-none disabled:opacity-40 disabled:pointer-events-none active:scale-[0.98];
+    @apply relative overflow-hidden inline-flex items-center justify-center gap-2.5 font-medium rounded-full transition-[background-color,border-color,color,transform,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] select-none disabled:opacity-40 disabled:pointer-events-none active:scale-[0.98];
   }
   .btn-primary {
-    @apply btn px-6 py-3 text-[#09090B] font-semibold bg-[#F2EFE9] hover:bg-[#E03E36] hover:text-white;
+    @apply btn px-6 py-3 text-[#09090B] font-semibold bg-[#F2EFE9] hover:bg-[#E03E36] hover:text-white hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(224,62,54,0.28)];
   }
   .btn-ghost {
-    @apply btn px-6 py-3 text-[#F2EFE9] border border-white/15 bg-transparent hover:border-white/40 hover:bg-white/[0.04];
+    @apply btn px-6 py-3 text-[#F2EFE9] border border-white/15 bg-transparent hover:border-white/40 hover:bg-white/[0.06] hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(0,0,0,0.45)];
   }
   .btn-gold {
-    @apply btn px-6 py-3 text-[#F2EFE9] font-medium border border-[#C6A87C]/45 bg-[#C6A87C]/10 hover:bg-[#C6A87C] hover:text-[#09090B] hover:border-[#C6A87C];
+    @apply btn px-6 py-3 text-[#F2EFE9] font-medium border border-[#C6A87C]/45 bg-[#C6A87C]/10 hover:bg-[#C6A87C] hover:text-[#09090B] hover:border-[#C6A87C] hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(198,168,124,0.25)];
   }
   .btn-sm { @apply px-4 py-2 text-sm; }
 
@@ -88,9 +88,9 @@ body {
   }
 
   .input {
-    @apply w-full rounded-2xl bg-void-800/70 border border-white/10 px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 outline-none transition-all focus:border-aurora-400/70 focus:ring-2 focus:ring-aurora-500/30;
+    @apply w-full rounded-2xl bg-[#121216] border border-white/10 px-4 py-3 text-sm text-[#F2EFE9] placeholder:text-[#6E6860] outline-none transition-all focus:border-[#C6A87C]/60 focus:ring-2 focus:ring-[#C6A87C]/20;
   }
-  .label { @apply block text-xs font-medium text-slate-400 mb-1.5 tracking-wide uppercase; }
+  .label { @apply block text-[11px] font-mono text-[#9E988E] mb-1.5 tracking-[0.14em] uppercase; }
 
   .section-pad { @apply px-4 sm:px-6 lg:px-10 xl:px-16 py-12 sm:py-16; }
   .container-max { @apply mx-auto max-w-[1440px]; }

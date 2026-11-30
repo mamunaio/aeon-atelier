@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Link } from '../lib/router'
+import { Link, useRegion } from '../lib/router'
+import { SUPPORTED_REGIONS } from '../data/regions'
 import { motion, AnimatePresence, useMotionValue, useSpring } from 'framer-motion'
 import { ShoppingBag, Compass, Wand2, ArrowRight, Truck, ShieldCheck, Globe, Calendar, ChevronRight } from 'lucide-react'
 import { useI18n } from '../i18n'
@@ -94,11 +95,16 @@ function KineticLabel({ text }: { text: string }) {
 
 export default function Home() {
   const { t } = useI18n()
+  const { region, config: regionConfig, switchRegion } = useRegion()
   const [quick, setQuick] = useState<Product | null>(null)
-  const [chapterIdx, setChapterIdx] = useState(0)
+  const [chapterIdx, setChapterIdx] = useState(regionConfig.defaultChapterIdx)
   const [heroPaused, setHeroPaused] = useState(false)
   const [hoveredPillar, setHoveredPillar] = useState<number | null>(null)
   const [customIdx, setCustomIdx] = useState(0)
+
+  useEffect(() => {
+    setChapterIdx(regionConfig.defaultChapterIdx)
+  }, [regionConfig.defaultChapterIdx])
 
 
   const wishlist = useWishlist()
@@ -139,7 +145,7 @@ export default function Home() {
     .slice(0, 10)
 
   const trust = [
-    { icon: Truck, label: t('home.trustFast') },
+    { icon: Truck, label: regionConfig.deliveryHighlight },
     { icon: ShieldCheck, label: t('home.trustSecure') },
     { icon: Wand2, label: t('home.trustCustom') },
     { icon: Globe, label: t('home.trustGlobal') },
@@ -147,261 +153,8 @@ export default function Home() {
 
   return (
     <div>
-      {/* ===== ATELIER SPLIT RUNWAY HERO ===== */}
-      <section
-        className="relative overflow-hidden border-b border-white/10 transition-colors duration-1000 ease-[cubic-bezier(0.65,0,0.15,1)]"
-        style={{ backgroundColor: activeChapter.tone }}
-      >
-        {/* Solène-inspired overhead spotlight + subtle film grain */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(58% 68% at 62% 28%, rgba(255,255,255,0.08), transparent 72%), linear-gradient(180deg, transparent 60%, rgba(0,0,0,0.35))',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.06] mix-blend-screen"
-          style={{
-            backgroundImage:
-              'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'220\' height=\'220\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'.85\' numOctaves=\'2\' stitchTiles=\'stitch\'/%3E%3CfeColorMatrix values=\'0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .25 0\'/%3E%3C/filter%3E%3Crect width=\'220\' height=\'220\' filter=\'url(%23n)\'/%3E%3C/svg%3E")',
-          }}
-        />
-
-        <div className="container-max section-pad pt-8 pb-16 sm:pt-12 sm:pb-20 relative z-10">
-          <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
-            {/* Left Narrative + Chapter Selector */}
-            <div className="lg:col-span-5 flex flex-col justify-between py-2">
-              <div>
-                <div className="flex items-center gap-3 text-[10px] font-mono tracking-[0.22em] uppercase text-[#9E988E] mb-5">
-                  <span className="w-7 h-px bg-[#C6A87C]/60" />
-                  FW26 Archive · Bespoke Atelier
-                </div>
-
-                <h1 className="font-display text-4xl sm:text-5xl xl:text-6xl font-semibold leading-[0.96] tracking-[-0.03em] text-[#F2EFE9] text-balance">
-                  <span className="block overflow-hidden pb-1">
-                    <motion.span
-                      initial={reduceMotion ? false : { y: '105%' }}
-                      animate={{ y: 0 }}
-                      transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }}
-                      className="block"
-                    >
-                      Wear Your Style.
-                    </motion.span>
-                  </span>
-                  <span className="block overflow-hidden pb-1">
-                    <motion.span
-                      initial={reduceMotion ? false : { y: '105%' }}
-                      animate={{ y: 0 }}
-                      transition={{ duration: 0.9, delay: 0.1, ease: [0.2, 0.8, 0.2, 1] }}
-                      className="block font-serif italic font-normal text-[#C6A87C]"
-                      style={{ fontFamily: 'var(--font-signature), Georgia, serif' }}
-                    >
-                      Create Your Identity.
-                    </motion.span>
-                  </span>
-                </h1>
-
-                <p className="mt-5 text-sm sm:text-base text-[#9E988E] max-w-md leading-relaxed">
-                  {t('brand.sub')}
-                </p>
-
-                <div className="mt-7 flex flex-wrap gap-3">
-                  <Magnetic strength={0.14}>
-                    <Link to="/shop" className="btn-primary group/btn">
-                      <ShoppingBag size={16} />
-                      <KineticLabel text={t('action.shopNow')} />
-                    </Link>
-                  </Magnetic>
-                  <Magnetic strength={0.14}>
-                    <Link to="/lookbook" className="btn-ghost group/btn">
-                      <Compass size={16} />
-                      <KineticLabel text="Runway Lookbook" />
-                    </Link>
-                  </Magnetic>
-                  <Magnetic strength={0.14}>
-                    <Link to="/customize" className="btn-gold group/btn">
-                      <Wand2 size={16} />
-                      <KineticLabel text={t('action.customize')} />
-                    </Link>
-                  </Magnetic>
-                </div>
-              </div>
-
-              {/* Runway Chapter Switcher */}
-              <div
-                onMouseEnter={() => setHeroPaused(true)}
-                onMouseLeave={() => setHeroPaused(false)}
-                className="mt-9 pt-6 border-t border-white/10 space-y-1.5"
-              >
-                <div className="text-[10px] tracking-[0.2em] uppercase text-[#9E988E] mb-2.5">
-                  FW26 Runway Chapters
-                </div>
-                {RUNWAY_CHAPTERS.map((ch, idx) => {
-                  const active = idx === chapterIdx
-                  return (
-                    <button
-                      key={ch.id}
-                      type="button"
-                      onMouseEnter={() => setChapterIdx(idx)}
-                      onFocus={() => setChapterIdx(idx)}
-                      onClick={() => setChapterIdx(idx)}
-                      className={`group/ch relative w-full text-left flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-colors duration-200 active:scale-[0.99] ${active
-                        ? 'text-[#F2EFE9]'
-                        : 'text-[#9E988E] hover:text-[#F2EFE9]'
-                        }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="hero-chapter-rail"
-                          transition={{ type: "spring", stiffness: 380, damping: 34 }}
-                          className="absolute inset-0 rounded-xl bg-white/[0.05] border border-white/15 -z-0"
-                        />
-                      )}
-                      <div className="relative z-10 flex items-center gap-3.5">
-                        <span className={`font-mono text-xs tabular-nums transition-colors duration-200 ${active ? 'text-[#E03E36]' : 'text-[#9E988E]/50 group-hover/ch:text-[#E03E36]'}`}>
-                          {ch.id}
-                        </span>
-                        <div>
-                          <div className="text-xs font-semibold tracking-[0.14em] uppercase">{ch.title}</div>
-                          <div className="text-[11px] text-[#9E988E]">{ch.sub}</div>
-                        </div>
-                      </div>
-                      <ArrowRight size={14} className={`relative z-10 transition-[opacity,transform,color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${active ? 'text-[#F2EFE9] translate-x-0.5 opacity-100' : 'opacity-25 group-hover/ch:opacity-75'}`} />
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* Right Campaign Visual */}
-            <div className="lg:col-span-7 flex flex-col gap-4">
-              <div
-                onMouseEnter={() => setHeroPaused(true)}
-                onMouseMove={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect()
-                  const nx = (e.clientX - rect.left) / rect.width - 0.5
-                  const ny = (e.clientY - rect.top) / rect.height - 0.5
-                  heroPx.set(nx * -14)
-                  heroPy.set(ny * -10)
-                }}
-                onMouseLeave={() => {
-                  setHeroPaused(false)
-                  heroPx.set(0)
-                  heroPy.set(0)
-                }}
-                className="group/hero relative flex-1 min-h-[420px] sm:min-h-[500px] rounded-2xl border border-white/12 hover:border-white/25 bg-[#111114] overflow-hidden flex flex-col justify-between transition-colors duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-              >
-                <motion.div
-                  style={{ x: smoothPx, y: smoothPy }}
-                  className="absolute -inset-4"
-                >
-                  <AnimatePresence mode="sync">
-                    <motion.img
-                      key={activeChapter.id}
-                      src={activeChapter.image}
-                      alt={activeChapter.title}
-                      initial={{ opacity: 0, scale: 1.04 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                      className="w-full h-full object-cover object-center brightness-95 saturate-[0.94] group-hover/hero:brightness-100 group-hover/hero:saturate-[1.04] group-hover/hero:scale-[1.02] transition-[filter,transform] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]"
-                    />
-                  </AnimatePresence>
-                </motion.div>
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/20 to-black/25" />
-
-                {/* Solène-style Giant Rolling Numeral */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none select-none absolute right-6 top-10 h-[0.82em] overflow-hidden italic font-normal text-[120px] sm:text-[170px] leading-[0.82] text-white/25 mix-blend-soft-light"
-                  style={{ fontFamily: 'var(--font-signature), Georgia, serif' }}
-                >
-                  <div
-                    className="transition-transform duration-700 ease-[cubic-bezier(0.65,0,0.15,1)]"
-                    style={{ transform: `translateY(${chapterIdx * -0.82}em)` }}
-                  >
-                    {RUNWAY_CHAPTERS.map((ch) => (
-                      <div key={ch.id} className="h-[0.82em] tabular-nums">
-                        {ch.id}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Solène-style Interactive Hotspot Dot on Hero Look */}
-                <Link
-                  to={activeChapter.to}
-                  aria-label={`Explore ${activeChapter.title}`}
-                  className="group/spot absolute z-20 -translate-x-1/2 -translate-y-1/2 h-9 w-9 grid place-items-center"
-                  style={{ left: `${activeChapter.spot[0]}%`, top: `${activeChapter.spot[1]}%` }}
-                >
-                  <span className="absolute inset-1 rounded-full border border-[#F2EFE9]/80 animate-ping opacity-70" />
-                  <span className="relative h-3 w-3 rounded-full bg-[#F2EFE9] shadow-[0_2px_10px_rgba(0,0,0,0.6)] group-hover/spot:bg-[#E03E36] group-hover/spot:scale-125 transition-all" />
-                  <span className="pointer-events-none absolute left-full ml-1.5 whitespace-nowrap rounded-full bg-[#0B0B0E]/90 border border-white/15 px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-[#F2EFE9] opacity-0 -translate-x-1 group-hover/spot:opacity-100 group-hover/spot:translate-x-0 transition-all">
-                    {activeChapter.title} →
-                  </span>
-                </Link>
-
-                {/* Top tick progress bar + index */}
-                <div className="relative z-10 p-5 sm:p-6 flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    {RUNWAY_CHAPTERS.map((ch, idx) => (
-                      <button
-                        key={ch.id}
-                        type="button"
-                        onClick={() => setChapterIdx(idx)}
-                        aria-label={`Select ${ch.title}`}
-                        className="py-1.5 px-0.5"
-                      >
-                        <span
-                          className={`block w-6 rounded-full bg-[#F2EFE9] transition-all duration-300 ${
-                            idx === chapterIdx ? 'h-1 opacity-100' : 'h-0.5 opacity-30 hover:opacity-60'
-                          }`}
-                        />
-                      </button>
-                    ))}
-                  </div>
-                  <span className="text-[10px] font-mono tracking-[0.22em] uppercase text-[#C7C1B8]/80 group-hover/hero:text-[#F2EFE9] transition-colors duration-300 tabular-nums">
-                    {activeChapter.id} / 04
-                  </span>
-                </div>
-
-                <div className="relative z-10 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                  <div>
-                    <div className="text-[10px] font-mono tracking-[0.2em] uppercase text-[#E03E36]">
-                      Chapter {activeChapter.id}
-                    </div>
-                    <div className="text-xl sm:text-2xl font-display font-semibold mt-0.5 text-[#F2EFE9]">
-                      {activeChapter.title}
-                    </div>
-                    <div className="text-xs text-[#C7C1B8] mt-0.5">{activeChapter.sub}</div>
-                  </div>
-                  <Link
-                    to={activeChapter.to}
-                    className="group/btn rounded-full bg-[#F2EFE9] text-[#09090B] hover:bg-[#E03E36] hover:text-white px-5 py-2.5 text-xs font-semibold tracking-wider uppercase active:scale-[0.98] transition-[background-color,color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] shrink-0 inline-flex items-center gap-2"
-                  >
-                    <KineticLabel text={t('action.explore')} />
-                    <ArrowRight size={14} className="transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:translate-x-0.5" />
-                  </Link>
-                </div>
-              </div>
-
-              {/* Trust bar */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-                {trust.map((it) => (
-                  <div key={it.label} className="flex items-center gap-2 text-xs text-[#9E988E]">
-                    <it.icon size={15} className="text-[#E03E36] shrink-0" />
-                    <span>{it.label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* ===== INTERACTIVE TRY-ON HERO ===== */}
+      <TryOnShowcase />
 
       {/* ===== NEW ARRIVALS ===== */}
       <section className="section-pad">
@@ -629,8 +382,290 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ===== INTERACTIVE TRY-ON SHOWCASE ===== */}
-      <TryOnShowcase />
+      {/* ===== ATELIER SPLIT RUNWAY SHOWCASE ===== */}
+      <section
+        className="relative overflow-hidden border-y border-white/10 transition-colors duration-1000 ease-[cubic-bezier(0.65,0,0.15,1)]"
+        style={{ backgroundColor: activeChapter.tone }}
+      >
+        {/* Solène-inspired overhead spotlight + subtle film grain */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(58% 68% at 62% 28%, rgba(255,255,255,0.08), transparent 72%), linear-gradient(180deg, transparent 60%, rgba(0,0,0,0.35))',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.06] mix-blend-screen"
+          style={{
+            backgroundImage:
+              'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'220\' height=\'220\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'.85\' numOctaves=\'2\' stitchTiles=\'stitch\'/%3E%3CfeColorMatrix values=\'0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .25 0\'/%3E%3C/filter%3E%3Crect width=\'220\' height=\'220\' filter=\'url(%23n)\'/%3E%3C/svg%3E")',
+          }}
+        />
+
+        <div className="container-max section-pad pt-8 pb-16 sm:pt-12 sm:pb-20 relative z-10">
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+            {/* Left Narrative + Chapter Selector */}
+            <div className="lg:col-span-5 flex flex-col justify-between py-2">
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                  <div className="flex items-center gap-3 text-[10px] font-mono tracking-[0.22em] uppercase text-[#9E988E]">
+                    <span className="w-7 h-px bg-[#C6A87C]/60" />
+                    {regionConfig.eyebrow} · {regionConfig.country}
+                  </div>
+                  <div className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-black/30 p-1">
+                    {SUPPORTED_REGIONS.map((rc) => (
+                      <button
+                        key={rc}
+                        type="button"
+                        onClick={() => switchRegion(rc)}
+                        className={`px-2 py-0.5 rounded-full font-mono text-[10px] uppercase tracking-wider transition cursor-pointer ${
+                          region === rc
+                            ? 'bg-[#F2EFE9] text-[#09090B] font-semibold'
+                            : 'text-[#9E988E] hover:text-[#F2EFE9]'
+                        }`}
+                      >
+                        {rc}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <h1 className="font-display text-4xl sm:text-5xl xl:text-6xl font-semibold leading-[0.96] tracking-[-0.03em] text-[#F2EFE9] text-balance">
+                  <span className="block overflow-hidden pb-1">
+                    <motion.span
+                      initial={reduceMotion ? false : { y: '105%' }}
+                      animate={{ y: 0 }}
+                      transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }}
+                      className="block"
+                    >
+                      Wear Your Style.
+                    </motion.span>
+                  </span>
+                  <span className="block overflow-hidden pb-1">
+                    <motion.span
+                      initial={reduceMotion ? false : { y: '105%' }}
+                      animate={{ y: 0 }}
+                      transition={{ duration: 0.9, delay: 0.1, ease: [0.2, 0.8, 0.2, 1] }}
+                      className="block font-serif italic font-normal text-[#C6A87C]"
+                      style={{ fontFamily: 'var(--font-signature), Georgia, serif' }}
+                    >
+                      Create Your Identity.
+                    </motion.span>
+                  </span>
+                </h1>
+
+                <p className="mt-5 text-sm sm:text-base text-[#9E988E] max-w-md leading-relaxed">
+                  {regionConfig.culturalSub}
+                </p>
+
+                <div className="mt-4 inline-flex flex-wrap items-center gap-2 rounded-2xl border border-[#C6A87C]/30 bg-[#C6A87C]/10 px-3.5 py-2 text-xs text-[#F2EFE9]">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#C6A87C]">
+                    Local Offer
+                  </span>
+                  <span className="text-[#9E988E]">·</span>
+                  <span>{regionConfig.localOffer}</span>
+                  <span className="rounded-full bg-black/40 px-2 py-0.5 font-mono text-[10px] text-[#C6A87C]">
+                    {regionConfig.promoCode}
+                  </span>
+                </div>
+
+                <div className="mt-7 flex flex-wrap gap-3">
+                  <Magnetic strength={0.14}>
+                    <Link to="/shop" className="btn-primary group/btn">
+                      <ShoppingBag size={16} />
+                      <KineticLabel text={t('action.shopNow')} />
+                    </Link>
+                  </Magnetic>
+                  <Magnetic strength={0.14}>
+                    <Link to="/lookbook" className="btn-ghost group/btn">
+                      <Compass size={16} />
+                      <KineticLabel text="Runway Lookbook" />
+                    </Link>
+                  </Magnetic>
+                  <Magnetic strength={0.14}>
+                    <Link to="/customize" className="btn-gold group/btn">
+                      <Wand2 size={16} />
+                      <KineticLabel text={t('action.customize')} />
+                    </Link>
+                  </Magnetic>
+                </div>
+              </div>
+
+              {/* Runway Chapter Switcher */}
+              <div
+                onMouseEnter={() => setHeroPaused(true)}
+                onMouseLeave={() => setHeroPaused(false)}
+                className="mt-9 pt-6 border-t border-white/10 space-y-1.5"
+              >
+                <div className="text-[10px] tracking-[0.2em] uppercase text-[#9E988E] mb-2.5">
+                  FW26 Runway Chapters
+                </div>
+                {RUNWAY_CHAPTERS.map((ch, idx) => {
+                  const active = idx === chapterIdx
+                  return (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onMouseEnter={() => setChapterIdx(idx)}
+                      onFocus={() => setChapterIdx(idx)}
+                      onClick={() => setChapterIdx(idx)}
+                      className={`group/ch relative w-full text-left flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-colors duration-200 active:scale-[0.99] ${active
+                        ? 'text-[#F2EFE9]'
+                        : 'text-[#9E988E] hover:text-[#F2EFE9]'
+                        }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="hero-chapter-rail"
+                          transition={{ type: "spring", stiffness: 380, damping: 34 }}
+                          className="absolute inset-0 rounded-xl bg-white/[0.05] border border-white/15 -z-0"
+                        />
+                      )}
+                      <div className="relative z-10 flex items-center gap-3.5">
+                        <span className={`font-mono text-xs tabular-nums transition-colors duration-200 ${active ? 'text-[#E03E36]' : 'text-[#9E988E]/50 group-hover/ch:text-[#E03E36]'}`}>
+                          {ch.id}
+                        </span>
+                        <div>
+                          <div className="text-xs font-semibold tracking-[0.14em] uppercase">{ch.title}</div>
+                          <div className="text-[11px] text-[#9E988E]">{ch.sub}</div>
+                        </div>
+                      </div>
+                      <ArrowRight size={14} className={`relative z-10 transition-[opacity,transform,color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${active ? 'text-[#F2EFE9] translate-x-0.5 opacity-100' : 'opacity-25 group-hover/ch:opacity-75'}`} />
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Right Campaign Visual */}
+            <div className="lg:col-span-7 flex flex-col gap-4">
+              <div
+                onMouseEnter={() => setHeroPaused(true)}
+                onMouseMove={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect()
+                  const nx = (e.clientX - rect.left) / rect.width - 0.5
+                  const ny = (e.clientY - rect.top) / rect.height - 0.5
+                  heroPx.set(nx * -14)
+                  heroPy.set(ny * -10)
+                }}
+                onMouseLeave={() => {
+                  setHeroPaused(false)
+                  heroPx.set(0)
+                  heroPy.set(0)
+                }}
+                className="group/hero relative flex-1 min-h-[420px] sm:min-h-[500px] rounded-2xl border border-white/12 hover:border-white/25 bg-[#111114] overflow-hidden flex flex-col justify-between transition-colors duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+              >
+                <motion.div
+                  style={{ x: smoothPx, y: smoothPy }}
+                  className="absolute -inset-4"
+                >
+                  <AnimatePresence mode="sync">
+                    <motion.img
+                      key={activeChapter.id}
+                      src={activeChapter.image}
+                      alt={activeChapter.title}
+                      initial={{ opacity: 0, scale: 1.04 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                      className="w-full h-full object-cover object-center brightness-95 saturate-[0.94] group-hover/hero:brightness-100 group-hover/hero:saturate-[1.04] group-hover/hero:scale-[1.02] transition-[filter,transform] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                    />
+                  </AnimatePresence>
+                </motion.div>
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/20 to-black/25" />
+
+                {/* Solène-style Giant Rolling Numeral */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none select-none absolute right-6 top-10 h-[0.82em] overflow-hidden italic font-normal text-[120px] sm:text-[170px] leading-[0.82] text-white/25 mix-blend-soft-light"
+                  style={{ fontFamily: 'var(--font-signature), Georgia, serif' }}
+                >
+                  <div
+                    className="transition-transform duration-700 ease-[cubic-bezier(0.65,0,0.15,1)]"
+                    style={{ transform: `translateY(${chapterIdx * -0.82}em)` }}
+                  >
+                    {RUNWAY_CHAPTERS.map((ch) => (
+                      <div key={ch.id} className="h-[0.82em] tabular-nums">
+                        {ch.id}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Solène-style Interactive Hotspot Dot on Hero Look */}
+                <Link
+                  to={activeChapter.to}
+                  aria-label={`Explore ${activeChapter.title}`}
+                  className="group/spot absolute z-20 -translate-x-1/2 -translate-y-1/2 h-9 w-9 grid place-items-center"
+                  style={{ left: `${activeChapter.spot[0]}%`, top: `${activeChapter.spot[1]}%` }}
+                >
+                  <span className="absolute inset-1 rounded-full border border-[#F2EFE9]/80 animate-ping opacity-70" />
+                  <span className="relative h-3 w-3 rounded-full bg-[#F2EFE9] shadow-[0_2px_10px_rgba(0,0,0,0.6)] group-hover/spot:bg-[#E03E36] group-hover/spot:scale-125 transition-all" />
+                  <span className="pointer-events-none absolute left-full ml-1.5 whitespace-nowrap rounded-full bg-[#0B0B0E]/90 border border-white/15 px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-[#F2EFE9] opacity-0 -translate-x-1 group-hover/spot:opacity-100 group-hover/spot:translate-x-0 transition-all">
+                    {activeChapter.title} →
+                  </span>
+                </Link>
+
+                {/* Top tick progress bar + index */}
+                <div className="relative z-10 p-5 sm:p-6 flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    {RUNWAY_CHAPTERS.map((ch, idx) => (
+                      <button
+                        key={ch.id}
+                        type="button"
+                        onClick={() => setChapterIdx(idx)}
+                        aria-label={`Select ${ch.title}`}
+                        className="py-1.5 px-0.5"
+                      >
+                        <span
+                          className={`block w-6 rounded-full bg-[#F2EFE9] transition-all duration-300 ${
+                            idx === chapterIdx ? 'h-1 opacity-100' : 'h-0.5 opacity-30 hover:opacity-60'
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                  <span className="text-[10px] font-mono tracking-[0.22em] uppercase text-[#C7C1B8]/80 group-hover/hero:text-[#F2EFE9] transition-colors duration-300 tabular-nums">
+                    {activeChapter.id} / 04
+                  </span>
+                </div>
+
+                <div className="relative z-10 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                  <div>
+                    <div className="text-[10px] font-mono tracking-[0.2em] uppercase text-[#E03E36]">
+                      Chapter {activeChapter.id}
+                    </div>
+                    <div className="text-xl sm:text-2xl font-display font-semibold mt-0.5 text-[#F2EFE9]">
+                      {activeChapter.title}
+                    </div>
+                    <div className="text-xs text-[#C7C1B8] mt-0.5">{activeChapter.sub}</div>
+                  </div>
+                  <Link
+                    to={activeChapter.to}
+                    className="group/btn rounded-full bg-[#F2EFE9] text-[#09090B] hover:bg-[#E03E36] hover:text-white px-5 py-2.5 text-xs font-semibold tracking-wider uppercase active:scale-[0.98] transition-[background-color,color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] shrink-0 inline-flex items-center gap-2"
+                  >
+                    <KineticLabel text={t('action.explore')} />
+                    <ArrowRight size={14} className="transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btn:translate-x-0.5" />
+                  </Link>
+                </div>
+              </div>
+
+              {/* Trust bar */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                {trust.map((it) => (
+                  <div key={it.label} className="flex items-center gap-2 text-xs text-[#9E988E]">
+                    <it.icon size={15} className="text-[#E03E36] shrink-0" />
+                    <span>{it.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* ===== BEST SELLERS ===== */}
       <section className="section-pad pt-12">

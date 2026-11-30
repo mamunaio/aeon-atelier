@@ -18,7 +18,7 @@ export function Footer() {
     {
       title: t('footer.company'),
       links: [
-        { label: t('footer.about'), to: '/page/about' },
+        { label: t('footer.about'), to: '/about' },
         { label: t('footer.events'), to: '/events' },
         { label: t('footer.customization'), to: '/customize' },
         { label: t('nav.survey'), to: '/survey' },
@@ -27,19 +27,19 @@ export function Footer() {
     {
       title: t('footer.shop'),
       links: [
+        { label: t('nav.collections'), to: '/collections' },
         { label: t('nav.newArrivals'), to: '/shop?collection=new' },
         { label: t('nav.bestSellers'), to: '/shop?collection=best' },
-        { label: t('nav.premium'), to: '/shop?collection=premium' },
-        { label: t('footer.categories'), to: '/shop' },
+        { label: 'Runway Lookbook', to: '/lookbook' },
       ],
     },
     {
       title: t('footer.help'),
       links: [
-        { label: t('footer.delivery'), to: '/page/delivery' },
-        { label: t('footer.returns'), to: '/page/returns' },
-        { label: t('footer.faq'), to: '/page/faq' },
-        { label: t('footer.support'), to: '/page/contact' },
+        { label: t('footer.delivery'), to: '/delivery' },
+        { label: t('footer.returns'), to: '/returns' },
+        { label: t('footer.faq'), to: '/faq' },
+        { label: t('footer.support'), to: '/contact' },
       ],
     },
   ]
@@ -56,7 +56,7 @@ export function Footer() {
                 alt="TaioMei"
                 className="h-9 w-auto max-w-[160px] object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                 onError={(e) => {
-                  ;(e.currentTarget as HTMLImageElement).src = '/logo.png'
+                  ; (e.currentTarget as HTMLImageElement).src = '/logo.png'
                 }}
               />
             </Link>
@@ -124,10 +124,10 @@ export function Footer() {
         <div className="mt-12 pt-6 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-4 flex-wrap justify-center">
             <span className="text-xs text-[#9E988E]">© 2026 TaioMei. {t('footer.rights')}</span>
-            <Link to="/page/privacy" className="relative text-xs text-[#9E988E] hover:text-[#F2EFE9] transition-colors after:absolute after:left-0 after:-bottom-0.5 after:h-px after:w-full after:origin-left after:scale-x-0 hover:after:scale-x-100 after:bg-white/50 after:transition-transform after:duration-200">
+            <Link to="/privacy" className="relative text-xs text-[#9E988E] hover:text-[#F2EFE9] transition-colors after:absolute after:left-0 after:-bottom-0.5 after:h-px after:w-full after:origin-left after:scale-x-0 hover:after:scale-x-100 after:bg-white/50 after:transition-transform after:duration-200">
               {t('footer.privacy')}
             </Link>
-            <Link to="/page/terms" className="relative text-xs text-[#9E988E] hover:text-[#F2EFE9] transition-colors after:absolute after:left-0 after:-bottom-0.5 after:h-px after:w-full after:origin-left after:scale-x-0 hover:after:scale-x-100 after:bg-white/50 after:transition-transform after:duration-200">
+            <Link to="/terms" className="relative text-xs text-[#9E988E] hover:text-[#F2EFE9] transition-colors after:absolute after:left-0 after:-bottom-0.5 after:h-px after:w-full after:origin-left after:scale-x-0 hover:after:scale-x-100 after:bg-white/50 after:transition-transform after:duration-200">
               {t('footer.terms')}
             </Link>
           </div>

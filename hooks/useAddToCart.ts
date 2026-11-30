@@ -4,6 +4,7 @@ import { useCart } from '../store/cart'
 import { useUI } from '../store/ui'
 import { useI18n } from '../i18n'
 import type { Product, DesignElement } from '../types'
+import { getProductDemoPhotos } from '../data/productImages'
 
 /**
  * Shared "add to cart" flow: triggers the fly animation, the confirmation
@@ -50,7 +51,7 @@ export function useAddToCart() {
       kind: product.kind,
       customization: opts.customization,
       customizationLabel: opts.customizationLabel,
-      previewImage: opts.previewImage,
+      previewImage: opts.previewImage ?? getProductDemoPhotos(product.kind, opts.colorIdx ?? 0)[0],
       designJson: opts.designJson,
       stock: product.stock,
     })

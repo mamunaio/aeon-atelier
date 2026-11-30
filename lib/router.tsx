@@ -8,6 +8,12 @@ import {
   useParams as useNextParams,
 } from 'next/navigation'
 import { useCallback, useMemo, type ComponentProps } from 'react'
+import {
+  extractRegionFromPath,
+  REGION_MAP,
+  type RegionCode,
+  type RegionConfig,
+} from '../data/regions'
 
 type LinkProps = Omit<ComponentProps<typeof NextLink>, 'href'> & {
   to: string
@@ -15,12 +21,57 @@ type LinkProps = Omit<ComponentProps<typeof NextLink>, 'href'> & {
 
 const STATE_KEY = 'taiomei.navState'
 
+function withRegionPrefix(to: string, region: RegionCode | null): string {
+  if (!region) return to
+  if (
+    !to.startsWith('/') ||
+    to.startsWith('//') ||
+    extractRegionFromPath(to).region !== null
+  ) {
+    return to
+  }
+  return to === '/' ? `/${region}` : `/${region}${to}`
+}
+
+export function useRegion(): {
+  region: RegionCode
+  config: RegionConfig
+  switchRegion: (next: RegionCode) => void
+} {
+  const pathname = usePathname() || '/'
+  const searchParams = useNextSearchParams()
+  const router = useRouter()
+  const { region, cleanPath } = extractRegionFromPath(pathname)
+  const active: RegionCode = region ?? 'en'
+
+  const switchRegion = useCallback(
+    (next: RegionCode) => {
+      if (typeof document !== 'undefined') {
+        document.cookie = `taiomei_region=${next}; path=/; max-age=${60 * 60 * 24 * 30}`
+      }
+      const qs = searchParams?.toString()
+      const target = `/${next}${cleanPath === '/' ? '' : cleanPath}${qs ? `?${qs}` : ''}`
+      router.push(target)
+    },
+    [cleanPath, router, searchParams]
+  )
+
+  return {
+    region: active,
+    config: REGION_MAP[active],
+    switchRegion,
+  }
+}
+
 export function Link({ to, ...rest }: LinkProps) {
-  return <NextLink href={to} {...rest} />
+  const pathname = usePathname() || '/'
+  const { region } = extractRegionFromPath(pathname)
+  return <NextLink href={withRegionPrefix(to, region)} {...rest} />
 }
 
 export function useLocation() {
   const pathname = usePathname() || '/'
+  const { cleanPath } = extractRegionFromPath(pathname)
   const searchParams = useNextSearchParams()
   const qs = searchParams?.toString() ?? ''
   let state: unknown = null
@@ -33,7 +84,7 @@ export function useLocation() {
     }
   }
   return {
-    pathname,
+    pathname: cleanPath,
     search: qs ? `?${qs}` : '',
     hash: '',
     state,
@@ -42,6 +93,9 @@ export function useLocation() {
 
 export function useNavigate() {
   const router = useRouter()
+  const pathname = usePathname() || '/'
+  const { region } = extractRegionFromPath(pathname)
+
   return useCallback(
     (to: string | number, opts?: { replace?: boolean; state?: unknown }) => {
       if (typeof to === 'number') {
@@ -56,10 +110,11 @@ export function useNavigate() {
           // ignore storage errors
         }
       }
-      if (opts?.replace) router.replace(to)
-      else router.push(to)
+      const target = withRegionPrefix(to, region)
+      if (opts?.replace) router.replace(target)
+      else router.push(target)
     },
-    [router]
+    [region, router]
   )
 }
 
@@ -90,8 +145,8 @@ export function useSearchParams(): [
         typeof next === 'function'
           ? next(currentCopy)
           : next instanceof URLSearchParams
-          ? next
-          : new URLSearchParams(next)
+            ? next
+            : new URLSearchParams(next)
       const q = sp.toString()
       const url = q ? `${pathname}?${q}` : pathname
       if (opts?.replace) router.replace(url, { scroll: false })
@@ -102,3 +157,4 @@ export function useSearchParams(): [
 
   return [params, setSearchParams]
 }
+

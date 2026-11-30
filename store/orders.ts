@@ -18,7 +18,7 @@ interface OrderState {
 }
 
 function orderNumber(seq: number): string {
-  return `AE-${(100000 + seq).toString()}`
+  return `TM-${(100000 + seq).toString()}`
 }
 
 export const useOrders = create<OrderState>()(

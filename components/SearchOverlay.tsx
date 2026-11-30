@@ -7,7 +7,7 @@ import { Search, X, TrendingUp, Clock, Tag, Palette, Layers } from 'lucide-react
 import { useUI } from '../store/ui'
 import { useI18n } from '../i18n'
 import { search, suggestions, POPULAR_SEARCHES } from '../lib/search'
-import { Garment } from './Garment'
+import { getProductDemoPhotos } from '../data/productImages'
 import { formatMoney } from '../lib/format'
 
 export function SearchOverlay() {
@@ -50,7 +50,7 @@ export function SearchOverlay() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSearchOpen(false)}
-            className="fixed inset-0 z-[65] bg-void-950/80 backdrop-blur-md"
+            className="fixed inset-0 z-[65] bg-black/80 backdrop-blur-md"
           />
           <motion.div
             initial={{ opacity: 0, y: -30, scale: 0.98 }}
@@ -60,9 +60,9 @@ export function SearchOverlay() {
             className="fixed inset-x-0 top-0 z-[66] px-4 pt-4 sm:pt-10"
           >
             <div className="container-max max-w-2xl mx-auto">
-              <div className="glass-strong rounded-3xl overflow-hidden shadow-glass">
+              <div className="rounded-3xl border border-white/15 bg-[#0b0b0f]/95 backdrop-blur-xl overflow-hidden shadow-[0_24px_64px_rgba(0,0,0,0.85)]">
                 <form onSubmit={(e) => { e.preventDefault(); if (q.trim()) go(q.trim()) }} className="flex items-center gap-3 px-5 py-4 border-b border-white/10">
-                  <Search size={20} className="text-cyber-300 shrink-0" />
+                  <Search size={20} className="text-[#C6A87C] shrink-0" />
                   <input
                     ref={inputRef}
                     value={q}
@@ -129,9 +129,7 @@ export function SearchOverlay() {
                             onClick={() => { setSearchOpen(false); navigate(`/product/${product.slug}`) }}
                             className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-white/5 text-left transition-colors"
                           >
-                            <div className="h-12 w-12 rounded-xl glass grid place-items-center shrink-0 p-1">
-                              <Garment kind={product.kind} color={product.colors[0].hex} className="h-full w-full" showDetail={false} />
-                            </div>
+                            <div className="h-12 w-10 rounded-lg border border-white/10 bg-[#141418] overflow-hidden shrink-0"><img src={getProductDemoPhotos(product.kind, 0)[0]} alt={product.name} className="h-full w-full object-cover" /></div>
                             <div className="min-w-0 flex-1">
                               <div className="text-sm text-white truncate">{product.name}</div>
                               <div className="text-xs text-slate-400">{formatMoney(product.price)}</div>

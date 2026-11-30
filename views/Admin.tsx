@@ -81,12 +81,12 @@ export default function Admin() {
                 onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/logo-white-text.png' }}
               />
             </Link>
-            <div className="text-[10px] uppercase tracking-widest text-cyber-300 font-mono">{t('admin.title')}</div>
+            <div className="text-[10px] uppercase tracking-widest text-[#C6A87C] font-mono">{t('admin.title')}</div>
           </div>
           <nav className="flex lg:flex-col gap-1 p-3 overflow-x-auto no-scrollbar flex-1">
             {nav.map((n) => (
               <button key={n.key} onClick={() => setView(n.key)}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm whitespace-nowrap transition-all ${view === n.key ? 'bg-aurora-500/15 text-white border border-aurora-400/30' : 'text-slate-400 hover:bg-white/5 border border-transparent'}`}>
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm whitespace-nowrap transition-all ${view === n.key ? 'bg-[#C6A87C]/15 text-white border border-[#C6A87C]/40' : 'text-slate-400 hover:bg-white/5 border border-transparent'}`}>
                 <n.icon size={17} /> {n.label}
               </button>
             ))}
@@ -259,7 +259,7 @@ function Dashboard() {
                 <div key={c.name} className="flex items-center gap-3">
                   <span className="h-6 w-6 rounded-lg border border-white/15 shrink-0" style={{ background: c.hex }} />
                   <span className="text-sm text-slate-300 w-28 truncate">{c.name}</span>
-                  <div className="flex-1 h-2 rounded-full bg-white/8 overflow-hidden"><div className="h-full rounded-full bg-aurora-gradient" style={{ width: `${(c.count / max) * 100}%` }} /></div>
+                  <div className="flex-1 h-2 rounded-full bg-white/8 overflow-hidden"><div className="h-full rounded-full bg-[#C6A87C] text-[#09090B]" style={{ width: `${(c.count / max) * 100}%` }} /></div>
                   <span className="text-xs text-slate-500 w-8 text-right">{c.count}</span>
                 </div>
               )
@@ -338,7 +338,7 @@ function Products() {
       <AnimatePresence>
         {adding && (
           <motion.form onSubmit={save} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-            <div className="glass-card rounded-2xl p-5 grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+            <div className="border border-white/10 bg-[#0b0b0f] rounded-2xl p-5 grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
               <div className="lg:col-span-2"><label className="label">Name</label><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="input" placeholder="Product name" required /></div>
               <div><label className="label">Category</label>
                 <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="input">
@@ -364,7 +364,7 @@ function Products() {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products…" className="input !pl-9 !py-2" />
       </div>
 
-      <div className="glass-card rounded-2xl overflow-hidden">
+      <div className="border border-white/10 bg-[#0b0b0f] rounded-2xl overflow-hidden">
         <div className="overflow-x-auto no-scrollbar">
           <table className="w-full min-w-[640px] text-sm">
             <thead>
@@ -426,12 +426,12 @@ function Orders() {
       <Header title={t('admin.orders')} sub={`${orders.length} orders · ${quotes.length} quote requests`} />
 
       {orders.length === 0 ? (
-        <div className="glass-card rounded-2xl py-14 text-center text-slate-400">
+        <div className="border border-white/10 bg-[#0b0b0f] rounded-2xl py-14 text-center text-slate-400">
           <ShoppingCart size={30} className="mx-auto mb-3 text-slate-600" />
           No orders yet. Orders placed through checkout appear here in real time.
         </div>
       ) : (
-        <div className="glass-card rounded-2xl overflow-hidden">
+        <div className="border border-white/10 bg-[#0b0b0f] rounded-2xl overflow-hidden">
           <div className="overflow-x-auto no-scrollbar">
             <table className="w-full min-w-[720px] text-sm">
               <thead>
@@ -449,7 +449,7 @@ function Orders() {
                     <td className="p-3 text-slate-200">{formatMoney(o.total, config.currencySymbol)}</td>
                     <td className="p-3">
                       <select value={o.status} onChange={(e) => setStatus(o.id, e.target.value as OrderStatus)}
-                        className={`bg-transparent text-xs rounded-lg px-2 py-1.5 border ${o.status === 'delivered' ? 'text-emerald-300 border-emerald-400/30' : o.status === 'cancelled' ? 'text-rose-300 border-rose-400/30' : 'text-cyber-300 border-cyber-400/30'}`}>
+                        className={`bg-transparent text-xs rounded-lg px-2 py-1.5 border ${o.status === 'delivered' ? 'text-emerald-300 border-emerald-400/30' : o.status === 'cancelled' ? 'text-rose-300 border-rose-400/30' : 'text-[#C6A87C] border-cyber-400/30'}`}>
                         {ALL_STATUS.map((s) => <option key={s} value={s} className="bg-void-900 text-slate-200">{t(`status.${s}`)}</option>)}
                       </select>
                     </td>
@@ -475,7 +475,7 @@ function Orders() {
         ) : (
           <div className="space-y-2">
             {quotes.map((q) => (
-              <div key={q.id} className="glass-card rounded-xl p-4 flex items-center gap-4 flex-wrap">
+              <div key={q.id} className="border border-white/10 bg-[#0b0b0f] rounded-xl p-4 flex items-center gap-4 flex-wrap">
                 <div className="flex-1 min-w-[180px]">
                   <div className="text-slate-200 font-medium">{q.eventType} · {q.quantity} pcs</div>
                   <div className="text-xs text-slate-500">{q.id} · {q.contactName} · {q.productType} · {q.location || '—'}</div>
@@ -518,15 +518,15 @@ function Customers() {
     <div className="space-y-5">
       <Header title={t('admin.customers')} sub="Derived from order history — segmented by lifetime value." />
       {customers.length === 0 ? (
-        <div className="glass-card rounded-2xl py-14 text-center text-slate-400"><Users size={30} className="mx-auto mb-3 text-slate-600" /> Customer profiles build automatically as orders are placed.</div>
+        <div className="border border-white/10 bg-[#0b0b0f] rounded-2xl py-14 text-center text-slate-400"><Users size={30} className="mx-auto mb-3 text-slate-600" /> Customer profiles build automatically as orders are placed.</div>
       ) : (
-        <div className="glass-card rounded-2xl overflow-hidden">
+        <div className="border border-white/10 bg-[#0b0b0f] rounded-2xl overflow-hidden">
           <table className="w-full min-w-[520px] text-sm">
             <thead><tr className="text-left text-xs text-slate-500 border-b border-white/8"><th className="p-3 font-medium">Customer</th><th className="p-3 font-medium">Contact</th><th className="p-3 font-medium">Orders</th><th className="p-3 font-medium">Lifetime spend</th></tr></thead>
             <tbody>
               {customers.map((c, i) => (
                 <tr key={i} className="border-b border-white/5 hover:bg-white/[0.02]">
-                  <td className="p-3"><div className="flex items-center gap-2.5"><span className="h-8 w-8 rounded-full bg-aurora-gradient grid place-items-center text-xs font-bold text-white">{c.name.slice(0, 1)}</span><span className="text-slate-200">{c.name}</span>{c.guest && <span className="chip text-[10px] text-amber-300 border-amber-400/30">guest</span>}</div></td>
+                  <td className="p-3"><div className="flex items-center gap-2.5"><span className="h-8 w-8 rounded-full bg-[#C6A87C] text-[#09090B] grid place-items-center text-xs font-bold text-white">{c.name.slice(0, 1)}</span><span className="text-slate-200">{c.name}</span>{c.guest && <span className="chip text-[10px] text-amber-300 border-amber-400/30">guest</span>}</div></td>
                   <td className="p-3 text-slate-400">{c.contact}</td>
                   <td className="p-3 text-slate-300">{c.orders}</td>
                   <td className="p-3 font-display font-semibold text-gradient">{formatMoney(c.spend, config.currencySymbol)}</td>
@@ -559,7 +559,7 @@ function Marketing() {
     <div className="space-y-5">
       <Header title={t('admin.marketing')} sub="Create and manage discount codes. Codes validate live at checkout." />
 
-      <form onSubmit={add} className="glass-card rounded-2xl p-5 grid sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+      <form onSubmit={add} className="border border-white/10 bg-[#0b0b0f] rounded-2xl p-5 grid sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
         <div><label className="label">Code</label><input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} className="input uppercase" placeholder="SAVE20" required /></div>
         <div><label className="label">Type</label>
           <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as Coupon['type'] })} className="input">
@@ -576,7 +576,7 @@ function Marketing() {
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {coupons.map((c) => (
-          <div key={c.code} className={`relative glass-card rounded-2xl p-4 border-dashed ${c.active ? 'border-cyber-400/30' : 'border-white/10 opacity-60'}`}>
+          <div key={c.code} className={`relative border border-white/10 bg-[#0b0b0f] rounded-2xl p-4 border-dashed ${c.active ? 'border-cyber-400/30' : 'border-white/10 opacity-60'}`}>
             <div className="flex items-start justify-between">
               <div>
                 <div className="font-display font-bold text-gradient tracking-wider text-lg">{c.code}</div>
@@ -679,7 +679,7 @@ function Settings() {
             const Icon = PAY_ICON[p.kind]
             return (
               <div key={p.id} className="flex items-center gap-3 glass rounded-xl p-3">
-                <div className="h-9 w-9 rounded-lg bg-white/5 grid place-items-center shrink-0"><Icon size={17} className="text-cyber-300" /></div>
+                <div className="h-9 w-9 rounded-lg bg-white/5 grid place-items-center shrink-0"><Icon size={17} className="text-[#C6A87C]" /></div>
                 <div className="flex-1 min-w-0"><div className="text-sm text-slate-200">{p.label}</div><div className="text-xs text-slate-500 capitalize">{p.kind}</div></div>
                 <button onClick={() => removePayment(p.id)} className="h-7 w-7 grid place-items-center rounded-lg text-slate-500 hover:bg-rose-500/15 hover:text-rose-300"><Trash2 size={13} /></button>
                 <Toggle checked={p.enabled} onChange={(v) => setPayment(p.id, v)} />
@@ -723,7 +723,7 @@ function LanguagesView() {
               <div key={l.code} className="flex items-center gap-3">
                 <span className="w-16 text-sm font-medium text-slate-200">{l.short}</span>
                 <span className="w-32 text-xs text-slate-500 hidden sm:block">{l.label}</span>
-                <div className="flex-1 h-2.5 rounded-full bg-white/8 overflow-hidden"><div className="h-full rounded-full bg-aurora-gradient" style={{ width: `${pct}%` }} /></div>
+                <div className="flex-1 h-2.5 rounded-full bg-white/8 overflow-hidden"><div className="h-full rounded-full bg-[#C6A87C] text-[#09090B]" style={{ width: `${pct}%` }} /></div>
                 <span className="w-20 text-right text-xs text-slate-400">{count} · {pct}%</span>
               </div>
             )
@@ -732,7 +732,7 @@ function LanguagesView() {
       </Panel>
       <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
         {LOCALES.map((l) => (
-          <div key={l.code} className="glass-card rounded-2xl p-4 text-center">
+          <div key={l.code} className="border border-white/10 bg-[#0b0b0f] rounded-2xl p-4 text-center">
             <div className="font-display text-2xl font-bold text-gradient">{l.short}</div>
             <div className="text-xs text-slate-400 mt-1">{l.label}</div>
             <div className="chip text-[10px] text-emerald-300 border-emerald-400/30 mt-2 inline-flex"><Check size={11} /> Active</div>
@@ -757,8 +757,8 @@ function Header({ title, sub, action }: { title: string; sub?: string; action?: 
 }
 function Panel({ title, icon: Icon, children }: { title: string; icon?: typeof LayoutDashboard; children: React.ReactNode }) {
   return (
-    <div className="glass-card rounded-2xl p-5">
-      <h2 className="font-medium mb-4 flex items-center gap-2 text-slate-200">{Icon && <Icon size={17} className="text-cyber-300" />} {title}</h2>
+    <div className="border border-white/10 bg-[#0b0b0f] rounded-2xl p-5">
+      <h2 className="font-medium mb-4 flex items-center gap-2 text-slate-200">{Icon && <Icon size={17} className="text-[#C6A87C]" />} {title}</h2>
       {children}
     </div>
   )
@@ -766,9 +766,9 @@ function Panel({ title, icon: Icon, children }: { title: string; icon?: typeof L
 function Kpi({ icon: Icon, label, value, delta }: { icon: typeof TrendingUp; label: string; value: string; delta?: number }) {
   const up = (delta ?? 0) >= 0
   return (
-    <div className="glass-card rounded-2xl p-4">
+    <div className="border border-white/10 bg-[#0b0b0f] rounded-2xl p-4">
       <div className="flex items-center justify-between">
-        <div className="h-9 w-9 rounded-xl bg-aurora-500/15 grid place-items-center"><Icon size={17} className="text-aurora-300" /></div>
+        <div className="h-9 w-9 rounded-xl bg-[#C6A87C]/15 grid place-items-center"><Icon size={17} className="text-[#C6A87C]" /></div>
         {delta != null && (
           <span className={`text-xs flex items-center gap-0.5 ${up ? 'text-emerald-300' : 'text-rose-300'}`}>
             {up ? <TrendingUp size={12} /> : <TrendingDown size={12} />} {Math.abs(delta).toFixed(1)}%
@@ -792,7 +792,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 function Toggle({ label, checked, onChange }: { label?: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="flex items-center gap-3 cursor-pointer select-none">
-      <button type="button" onClick={() => onChange(!checked)} className={`relative h-6 w-11 rounded-full transition-colors shrink-0 ${checked ? 'bg-aurora-gradient' : 'bg-white/15'}`}>
+      <button type="button" onClick={() => onChange(!checked)} className={`relative h-6 w-11 rounded-full transition-colors shrink-0 ${checked ? 'bg-[#C6A87C] text-[#09090B]' : 'bg-white/15'}`}>
         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${checked ? 'translate-x-5' : 'translate-x-0.5'}`} />
       </button>
       {label && <span className="text-sm text-slate-300">{label}</span>}

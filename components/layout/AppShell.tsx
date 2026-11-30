@@ -13,6 +13,20 @@ import { FlyToCart } from '../ui/FlyToCart'
 import { BackToTop } from '../ui/BackToTop'
 import { SearchOverlay } from '../SearchOverlay'
 import { useUI } from '../../store/ui'
+import { useCurrency } from '../../store/currency'
+import { extractRegionFromPath, REGION_MAP } from '../../data/regions'
+
+function RegionCurrencySync() {
+  const pathname = usePathname() || '/'
+  const setCurrency = useCurrency((s) => s.setCurrency)
+  useEffect(() => {
+    const { region } = extractRegionFromPath(pathname)
+    if (region && REGION_MAP[region]) {
+      setCurrency(REGION_MAP[region].currency)
+    }
+  }, [pathname, setCurrency])
+  return null
+}
 
 function ScrollToTop() {
   const pathname = usePathname()
@@ -27,7 +41,7 @@ function ScrollToTop() {
 function ShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/'
   const reduceMotion = useUI((s) => s.reduceMotion)
-  const isAdmin = pathname.startsWith('/admin')
+  const isAdmin = extractRegionFromPath(pathname).cleanPath.startsWith('/admin')
 
   useEffect(() => {
     document.documentElement.classList.toggle('reduce-motion', reduceMotion)
@@ -36,6 +50,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col noise-overlay">
       <Suspense fallback={null}>
+        <RegionCurrencySync />
         <ScrollToTop />
         {!isAdmin && <Header />}
       </Suspense>
