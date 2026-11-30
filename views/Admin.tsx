@@ -1,12 +1,13 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { Link } from '../lib/router'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   LayoutDashboard, Package, ShoppingCart, Users, Megaphone, Settings as SettingsIcon, Globe,
   Plus, Trash2, Search, ArrowLeft, Check, X, TrendingUp, TrendingDown, ShoppingBag, Percent,
-  Save, RotateCcw, CreditCard, Wallet, Banknote, Store, Sparkles, ChevronRight, Tag, Eye,
+  Save, RotateCcw, CreditCard, Wallet, Banknote, Store, Sparkles, ChevronRight, Tag, Eye, Database, Mail, Lock, LogOut,
+  Printer, Download, AlertTriangle, Wand2, History, Upload, Pencil,
 } from 'lucide-react'
 import {
   ResponsiveContainer, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
@@ -18,6 +19,12 @@ import { useI18n, LOCALES } from '../i18n'
 import { useUI } from '../store/ui'
 import { useHead } from '../lib/seo'
 import { PRODUCTS, bestSellers } from '../data/products'
+import { getProductDemoPhotos } from '../data/productImages'
+import { OverviewTab } from '../features/admin/OverviewTab'
+import { PrintQueueTab } from '../features/admin/PrintQueueTab'
+import { GeoCampaignsTab, AuditLogTab, type AuditEntry } from '../features/admin/RegionsAuditTabs'
+import { exportOrdersCsv, printDdpInvoice } from '../features/admin/exportUtils'
+import { ProductDrawer, type AdminProduct } from '../features/admin/ProductDrawer'
 import { CATEGORIES } from '../data/categories'
 import { formatMoney } from '../lib/format'
 import type { Product, OrderStatus, Coupon, PaymentMethodConfig, BusinessConfig, StockStatus } from '../types'
@@ -30,7 +37,18 @@ import type { Product, OrderStatus, Coupon, PaymentMethodConfig, BusinessConfig,
 // deterministic baseline so the dashboard is never empty.
 // ============================================================
 
-type ViewKey = 'dashboard' | 'products' | 'orders' | 'customers' | 'marketing' | 'settings' | 'languages'
+type ViewKey =
+  | 'dashboard'
+  | 'products'
+  | 'orders'
+  | 'printQueue'
+  | 'inquiries'
+  | 'customers'
+  | 'geo'
+  | 'marketing'
+  | 'audit'
+  | 'settings'
+  | 'languages'
 
 const CAT_BY_ID = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]))
 
@@ -55,61 +73,285 @@ const PIE_COLORS = ['#7b4dff', '#12d3e0', '#d4af37', '#ff5da2', '#3f9e5e', '#f59
 export default function Admin() {
   const { t } = useI18n()
   const [view, setView] = useState<ViewKey>('dashboard')
+  const [dbOnline, setDbOnline] = useState<boolean | null>(null)
+  const [authed, setAuthed] = useState<boolean | null>(null)
+  const [passcode, setPasscode] = useState('')
+  const [authError, setAuthError] = useState('')
+  const [inquiryCount, setInquiryCount] = useState(0)
+  const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([])
+  const [createToken, setCreateToken] = useState(0)
+  const syncFromServer = useOrders((s) => s.syncFromServer)
+  const ordersCount = useOrders((s) => s.orders.length)
+
+  const logAction = (action: string) => {
+    setAuditLogs((prev) => [
+      {
+        id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        action,
+        at: new Date().toISOString(),
+        actor: 'Studio Admin',
+      },
+      ...prev,
+    ])
+  }
+
+  useEffect(() => {
+    fetch('/api/admin/auth')
+      .then((r) => r.json())
+      .then((d: { authed?: boolean }) => setAuthed(Boolean(d.authed)))
+      .catch(() => setAuthed(false))
+  }, [])
+
+  useEffect(() => {
+    if (!authed) return
+    syncFromServer()
+    fetch('/api/health')
+      .then((r) => r.json())
+      .then((d: { ok?: boolean }) => setDbOnline(Boolean(d.ok)))
+      .catch(() => setDbOnline(false))
+    fetch('/api/contact')
+      .then((r) => r.json())
+      .then((d: { ok?: boolean; inquiries?: unknown[] }) => {
+        if (d.ok && Array.isArray(d.inquiries)) setInquiryCount(d.inquiries.length)
+      })
+      .catch(() => {})
+  }, [authed, syncFromServer])
+
+  const submitAuth = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setAuthError('')
+    try {
+      const res = await fetch('/api/admin/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passcode }),
+      })
+      const data = (await res.json()) as { ok?: boolean; error?: string }
+      if (data.ok) {
+        setAuthed(true)
+        setPasscode('')
+        logAction('Unlocked Executive Console')
+      } else {
+        setAuthError(data.error || 'Invalid passcode')
+      }
+    } catch {
+      setAuthError('Could not verify passcode')
+    }
+  }
+
+  const logoutAdmin = async () => {
+    await fetch('/api/admin/auth', { method: 'DELETE' }).catch(() => {})
+    setAuthed(false)
+  }
   useHead({ title: `${t('admin.title')} — TaioMei`, description: 'TaioMei business console', path: '/admin' })
 
-  const nav: { key: ViewKey; label: string; icon: typeof LayoutDashboard }[] = [
-    { key: 'dashboard', label: t('admin.dashboard'), icon: LayoutDashboard },
-    { key: 'products', label: t('admin.products'), icon: Package },
-    { key: 'orders', label: t('admin.orders'), icon: ShoppingCart },
-    { key: 'customers', label: t('admin.customers'), icon: Users },
-    { key: 'marketing', label: t('admin.marketing'), icon: Megaphone },
-    { key: 'settings', label: t('admin.settings'), icon: SettingsIcon },
-    { key: 'languages', label: t('admin.languages'), icon: Globe },
+  const navGroups: {
+    group: string
+    items: { key: ViewKey; label: string; icon: typeof LayoutDashboard; badge?: number }[]
+  }[] = [
+    {
+      group: 'Core',
+      items: [
+        { key: 'dashboard', label: t('admin.dashboard'), icon: LayoutDashboard },
+        { key: 'orders', label: t('admin.orders'), icon: ShoppingCart, badge: ordersCount || undefined },
+        { key: 'printQueue', label: '3D Print Queue', icon: Wand2 },
+        { key: 'products', label: t('admin.products'), icon: Package },
+      ],
+    },
+    {
+      group: 'Client Care',
+      items: [
+        { key: 'inquiries', label: 'Inquiries', icon: Mail, badge: inquiryCount || undefined },
+        { key: 'customers', label: t('admin.customers'), icon: Users },
+      ],
+    },
+    {
+      group: 'Growth & System',
+      items: [
+        { key: 'geo', label: 'Geo Campaigns', icon: Globe },
+        { key: 'marketing', label: t('admin.marketing'), icon: Megaphone },
+        { key: 'audit', label: 'Audit Log', icon: History },
+        { key: 'settings', label: t('admin.settings'), icon: SettingsIcon },
+        { key: 'languages', label: t('admin.languages'), icon: Globe },
+      ],
+    },
   ]
+  const activeNavLabel = navGroups.flatMap((g) => g.items).find((i) => i.key === view)?.label ?? 'Console'
+
+  if (authed === null) {
+    return (
+      <div className="min-h-screen bg-[#09090B] grid place-items-center text-xs font-mono text-[#9E988E]">
+        Verifying admin session…
+      </div>
+    )
+  }
+
+  if (!authed) {
+    return (
+      <div className="min-h-screen bg-[#09090B] grid place-items-center p-4">
+        <form
+          onSubmit={submitAuth}
+          className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#0b0b0f] p-7 text-center shadow-[0_24px_60px_rgba(0,0,0,0.75)]"
+        >
+          <div className="h-12 w-12 rounded-2xl border border-[#C6A87C]/35 bg-[#C6A87C]/10 grid place-items-center mx-auto mb-4">
+            <Lock size={20} className="text-[#C6A87C]" />
+          </div>
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#C6A87C]">
+            TaioMei Console
+          </p>
+          <h1 className="font-display text-2xl font-medium text-[#F2EFE9] mt-1">Admin Access</h1>
+          <p className="text-xs text-[#9E988E] mt-1">Enter your studio passcode to continue.</p>
+          <input
+            type="password"
+            value={passcode}
+            onChange={(e) => setPasscode(e.target.value)}
+            placeholder="Passcode (default: TAIOMEI2026)"
+            className="input mt-5 text-center"
+            required
+          />
+          {authError && <p className="text-xs text-[#E03E36] mt-2">{authError}</p>}
+          <button type="submit" className="btn-primary w-full mt-4 text-xs cursor-pointer">
+            Unlock Console
+          </button>
+          <Link to="/" className="inline-block text-xs text-[#9E988E] hover:text-[#F2EFE9] mt-4">
+            ← Return to store
+          </Link>
+        </form>
+      </div>
+    )
+  }
 
   return (
-    <div className="min-h-screen bg-void-950 text-slate-100">
-      <div className="lg:grid lg:grid-cols-[240px_1fr]">
-        {/* Sidebar */}
-        <aside className="lg:h-screen lg:sticky lg:top-0 border-b lg:border-b-0 lg:border-r border-white/8 bg-void-900/60 backdrop-blur-xl flex flex-col">
-          <div className="p-5 flex items-center justify-between border-b border-white/8">
-            <Link to="/" className="flex items-center">
-              <img
-                src="/logo.png"
-                alt="TaioMei"
-                className="h-8 w-auto max-w-[130px] object-contain rounded-md"
-                onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/logo-white-text.png' }}
-              />
-            </Link>
-            <div className="text-[10px] uppercase tracking-widest text-[#C6A87C] font-mono">{t('admin.title')}</div>
+    <div className="min-h-screen bg-[#070709] text-[#F2EFE9]">
+      <div className="lg:grid lg:grid-cols-[256px_1fr]">
+        {/* Executive Sidebar */}
+        <aside className="lg:h-screen lg:sticky lg:top-0 border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#0B0B0F] flex flex-col">
+          <div className="p-5 border-b border-white/[0.08] space-y-3">
+            <div className="flex items-center justify-between">
+              <Link to="/" className="flex items-center">
+                <img
+                  src="/logo-white-text.png"
+                  alt="TaioMei"
+                  className="h-7 w-auto max-w-[120px] object-contain"
+                  onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/logo.png' }}
+                />
+              </Link>
+              <span className="rounded-full border border-[#C6A87C]/35 bg-[#C6A87C]/10 px-2 py-0.5 text-[9px] uppercase tracking-widest text-[#C6A87C] font-mono">
+                Executive
+              </span>
+            </div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.02] px-2.5 py-1">
+              <span className={`h-1.5 w-1.5 rounded-full ${dbOnline ? 'bg-emerald-400' : 'bg-[#8E8880]'}`} />
+              <Database size={11} className={dbOnline ? 'text-emerald-400' : 'text-[#8E8880]'} />
+              <span className="text-[10px] font-mono uppercase tracking-wider text-[#9E988E]">
+                {dbOnline === null ? 'DB Checking' : dbOnline ? 'MongoDB Live' : 'Local Mode'}
+              </span>
+            </div>
           </div>
-          <nav className="flex lg:flex-col gap-1 p-3 overflow-x-auto no-scrollbar flex-1">
-            {nav.map((n) => (
-              <button key={n.key} onClick={() => setView(n.key)}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm whitespace-nowrap transition-all ${view === n.key ? 'bg-[#C6A87C]/15 text-white border border-[#C6A87C]/40' : 'text-slate-400 hover:bg-white/5 border border-transparent'}`}>
-                <n.icon size={17} /> {n.label}
-              </button>
+
+          <nav className="flex lg:flex-col gap-4 p-3.5 overflow-x-auto no-scrollbar flex-1">
+            {navGroups.map((grp) => (
+              <div key={grp.group} className="flex lg:flex-col gap-1 shrink-0">
+                <div className="hidden lg:block px-3 pb-1 font-mono text-[9px] uppercase tracking-[0.2em] text-[#6E6860]">
+                  {grp.group}
+                </div>
+                {grp.items.map((n) => {
+                  const active = view === n.key
+                  return (
+                    <button
+                      key={n.key}
+                      type="button"
+                      onClick={() => setView(n.key)}
+                      className={`flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                        active
+                          ? 'bg-white/[0.07] text-[#F2EFE9] border border-[#C6A87C]/45'
+                          : 'text-[#8E8880] hover:bg-white/[0.04] hover:text-[#F2EFE9] border border-transparent'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <n.icon size={15} className={active ? 'text-[#C6A87C]' : 'text-[#8E8880]'} />
+                        {n.label}
+                      </span>
+                      {n.badge !== undefined && (
+                        <span className="rounded-full bg-[#C6A87C]/15 px-2 py-0.5 font-mono text-[10px] text-[#C6A87C]">
+                          {n.badge}
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
             ))}
           </nav>
-          <div className="p-3 border-t border-white/8 hidden lg:block">
-            <Link to="/" className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm text-slate-400 hover:bg-white/5"><Store size={16} /> View store</Link>
+
+          <div className="p-3.5 border-t border-white/[0.08] hidden lg:block space-y-1">
+            <Link to="/" className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs text-[#9E988E] hover:text-[#F2EFE9] hover:bg-white/5 transition"><Store size={14} /> View Storefront</Link>
+            <button type="button" onClick={logoutAdmin} className="w-full flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs text-[#9E988E] hover:text-[#E03E36] hover:bg-white/5 cursor-pointer transition"><LogOut size={14} /> Lock Console</button>
           </div>
         </aside>
 
-        {/* Main */}
-        <main className="p-5 sm:p-7 max-w-[1200px] w-full">
-          <AnimatePresence mode="wait">
-            <motion.div key={view} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }}>
-              {view === 'dashboard' && <Dashboard />}
-              {view === 'products' && <Products />}
-              {view === 'orders' && <Orders />}
-              {view === 'customers' && <Customers />}
-              {view === 'marketing' && <Marketing />}
-              {view === 'settings' && <Settings />}
-              {view === 'languages' && <LanguagesView />}
-            </motion.div>
-          </AnimatePresence>
-        </main>
+        {/* Main Workspace */}
+        <div className="flex flex-col min-w-0">
+          {/* Top Command Bar */}
+          <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#070709]/85 backdrop-blur-xl px-5 sm:px-8 h-14 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2 text-xs">
+              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#8E8880]">
+                TaioMei
+              </span>
+              <span className="text-[#6E6860]">/</span>
+              <span className="font-medium text-[#F2EFE9]">{activeNavLabel}</span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setView('products')
+                  setCreateToken((n) => n + 1)
+                }}
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#F2EFE9] px-3.5 py-1.5 text-[11px] font-semibold text-[#09090B] hover:bg-[#E03E36] hover:text-white transition cursor-pointer"
+              >
+                <Plus size={12} /> New Product
+              </button>
+              <Link
+                to="/"
+                className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[11px] text-[#9E988E] hover:text-[#F2EFE9] hover:border-white/25 transition"
+              >
+                Storefront ↗
+              </Link>
+              <button
+                type="button"
+                onClick={logoutAdmin}
+                className="lg:hidden rounded-full border border-white/10 bg-white/[0.03] p-1.5 text-[#9E988E] hover:text-[#E03E36] cursor-pointer"
+                aria-label="Lock console"
+              >
+                <LogOut size={14} />
+              </button>
+            </div>
+          </header>
+
+          <main className="p-5 sm:p-8 max-w-[1400px] w-full mx-auto">
+            <AnimatePresence mode="wait">
+              <motion.div key={view} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
+                {view === 'dashboard' && (
+                  <OverviewTab
+                    inquiryCount={inquiryCount}
+                    onNavigate={(tab) => setView(tab)}
+                  />
+                )}
+                {view === 'products' && <Products onAction={logAction} createToken={createToken} />}
+                {view === 'orders' && <Orders onAction={logAction} />}
+                {view === 'printQueue' && <PrintQueueTab onAction={logAction} />}
+                {view === 'inquiries' && <InquiriesView />}
+                {view === 'customers' && <Customers />}
+                {view === 'geo' && <GeoCampaignsTab onAction={logAction} />}
+                {view === 'marketing' && <Marketing />}
+                {view === 'audit' && <AuditLogTab logs={auditLogs} />}
+                {view === 'settings' && <Settings />}
+                {view === 'languages' && <LanguagesView />}
+              </motion.div>
+            </AnimatePresence>
+          </main>
+        </div>
       </div>
     </div>
   )
@@ -289,7 +531,7 @@ function Dashboard() {
 
 // ---------------- Products ----------------
 const NEW_STYLES = ['Signature', 'Street', 'Minimal', 'Bold', 'Heritage']
-function makeDraftProduct(form: { name: string; category: string; price: number; stock: StockStatus }): Product {
+function makeDraftProduct(form: { name: string; category: string; price: number; stock: StockStatus; image?: string }): Product & { customImage?: string } {
   const cat = CAT_BY_ID[form.category] ?? CATEGORIES[0]
   const id = `adm-${Date.now()}`
   return {
@@ -301,63 +543,112 @@ function makeDraftProduct(form: { name: string; category: string; price: number;
     sizes: ['S', 'M', 'L', 'XL'], fabrics: ['Premium Cotton'],
     styles: NEW_STYLES.map((s, i) => ({ id: `s${i}`, name: s, tagline: 'Fresh cut', silhouette: cat.kind, accent: PIE_COLORS[i % PIE_COLORS.length], fit: 'classic' as const })),
     stock: form.stock, stockCount: form.stock === 'in_stock' ? 100 : 0, customizable: true,
-    tags: ['new'], reviews: [], createdAt: new Date().toISOString(), popularity: 40, palette: ['#7b4dff', '#12d3e0'],
+    tags: ['new'], reviews: [], createdAt: new Date().toISOString(), popularity: 40, palette: ['#C6A87C', '#0B0B0F'],
+    customImage: form.image || undefined,
   }
 }
 
-function Products() {
+function Products({ onAction, createToken = 0 }: { onAction?: (msg: string) => void; createToken?: number }) {
   const { t } = useI18n()
   const { config } = useConfig()
   const { pushToast } = useUI()
   const [q, setQ] = useState('')
-  const [added, setAdded] = useState<Product[]>([])
+  const [added, setAdded] = useState<AdminProduct[]>([])
   const [hidden, setHidden] = useState<string[]>([])
   const [stockOverride, setStockOverride] = useState<Record<string, StockStatus>>({})
-  const [adding, setAdding] = useState(false)
-  const [form, setForm] = useState({ name: '', category: CATEGORIES[0].id, price: 149, stock: 'in_stock' as StockStatus })
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [editingProduct, setEditingProduct] = useState<AdminProduct | null>(null)
+
+  useEffect(() => {
+    if (createToken > 0) {
+      setEditingProduct(null)
+      setDrawerOpen(true)
+    }
+  }, [createToken])
+
+  useEffect(() => {
+    fetch('/api/products')
+      .then((r) => r.json())
+      .then((d: { ok?: boolean; products?: AdminProduct[] }) => {
+        if (d.ok && Array.isArray(d.products)) setAdded(d.products)
+      })
+      .catch(() => {})
+  }, [])
 
   const list = useMemo(() => {
-    const all = [...added, ...PRODUCTS].filter((p) => !hidden.includes(p.id))
+    const addedIds = new Set(added.map((p) => p.id))
+    const all = [...added, ...PRODUCTS.filter((p) => !addedIds.has(p.id))].filter((p) => !hidden.includes(p.id))
     const term = q.trim().toLowerCase()
     return (term ? all.filter((p) => p.name.toLowerCase().includes(term) || (CAT_BY_ID[p.category]?.name.toLowerCase().includes(term))) : all).slice(0, 60)
   }, [added, hidden, q])
 
-  const save = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!form.name.trim()) return
-    setAdded((a) => [makeDraftProduct(form), ...a])
-    pushToast({ kind: 'success', title: 'Product added', desc: form.name })
-    setForm({ name: '', category: CATEGORIES[0].id, price: 149, stock: 'in_stock' }); setAdding(false)
+  const startCreate = () => {
+    setEditingProduct(null)
+    setDrawerOpen(true)
   }
+
+  const startEdit = (p: AdminProduct) => {
+    setEditingProduct(p)
+    setDrawerOpen(true)
+  }
+
+  const removeProduct = (p: Product) => {
+    const isCustom = added.some((a) => a.id === p.id)
+    if (isCustom) {
+      setAdded((prev) => prev.filter((a) => a.id !== p.id))
+      fetch(`/api/products?id=${encodeURIComponent(p.id)}`, { method: 'DELETE' }).catch(() => {})
+      pushToast({ kind: 'info', title: 'Product deleted from MongoDB', desc: p.name })
+      onAction?.(`Deleted product "${p.name}" from MongoDB`)
+    } else {
+      setHidden((h) => [...h, p.id])
+      pushToast({ kind: 'info', title: 'Catalog item archived', desc: p.name })
+      onAction?.(`Archived catalog item "${p.name}"`)
+    }
+  }
+
+  const handleSaveDrawer = (saved: AdminProduct, isEdit: boolean) => {
+    setAdded((prev) => [saved, ...prev.filter((x) => x.id !== saved.id)])
+    fetch('/api/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(saved),
+    }).catch(() => {})
+    pushToast({
+      kind: 'success',
+      title: isEdit ? 'Product updated in MongoDB' : 'Product published to MongoDB',
+      desc: saved.name,
+    })
+    onAction?.(`${isEdit ? 'Updated' : 'Published'} "${saved.name}"`)
+    setDrawerOpen(false)
+    setEditingProduct(null)
+  }
+
+  const lowStockCount = [...added, ...PRODUCTS].filter((p) => (stockOverride[p.id] ?? p.stock) === 'out_of_stock' || p.stockCount <= 15).length
 
   return (
     <div className="space-y-5">
       <Header title={t('admin.products')} sub={`${PRODUCTS.length + added.length} products in catalog`}
-        action={<button onClick={() => setAdding((v) => !v)} className="btn-primary btn-sm"><Plus size={15} /> {t('admin.addProduct')}</button>} />
+        action={<button type="button" onClick={startCreate} className="btn-primary btn-sm text-xs cursor-pointer"><Plus size={15} /> {t('admin.addProduct')}</button>} />
 
-      <AnimatePresence>
-        {adding && (
-          <motion.form onSubmit={save} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-            <div className="border border-white/10 bg-[#0b0b0f] rounded-2xl p-5 grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-              <div className="lg:col-span-2"><label className="label">Name</label><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="input" placeholder="Product name" required /></div>
-              <div><label className="label">Category</label>
-                <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="input">
-                  {CATEGORIES.map((c) => <option key={c.id} value={c.id} className="bg-void-900">{c.name}</option>)}
-                </select>
-              </div>
-              <div><label className="label">Price ({config.currencySymbol})</label><input type="number" min={0} value={form.price} onChange={(e) => setForm({ ...form, price: +e.target.value })} className="input" /></div>
-              <div className="lg:col-span-2"><label className="label">Stock status</label>
-                <select value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value as StockStatus })} className="input">
-                  <option value="in_stock" className="bg-void-900">In stock</option>
-                  <option value="made_on_request" className="bg-void-900">Made / imported on request</option>
-                  <option value="out_of_stock" className="bg-void-900">Out of stock</option>
-                </select>
-              </div>
-              <div className="flex gap-2"><button type="submit" className="btn-primary btn-sm"><Check size={15} /> {t('action.save')}</button><button type="button" onClick={() => setAdding(false)} className="btn-ghost btn-sm">{t('action.close')}</button></div>
-            </div>
-          </motion.form>
-        )}
-      </AnimatePresence>
+      {lowStockCount > 0 && (
+        <div className="rounded-2xl border border-[#C6A87C]/35 bg-[#C6A87C]/10 px-4 py-3 flex items-center justify-between gap-3 text-xs text-[#F2EFE9]">
+          <span className="flex items-center gap-2">
+            <AlertTriangle size={15} className="text-[#C6A87C] shrink-0" />
+            <span><strong>{lowStockCount}</strong> catalog items are low-stock or out of stock. Review stock status below.</span>
+          </span>
+        </div>
+      )}
+
+      <ProductDrawer
+        open={drawerOpen}
+        product={editingProduct}
+        currencySymbol={config.currencySymbol}
+        onClose={() => {
+          setDrawerOpen(false)
+          setEditingProduct(null)
+        }}
+        onSave={handleSaveDrawer}
+      />
 
       <div className="relative max-w-sm">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
@@ -381,14 +672,25 @@ function Products() {
                   <tr key={p.id} className="border-b border-white/5 hover:bg-white/[0.02]">
                     <td className="p-3">
                       <div className="flex items-center gap-2.5">
-                        <span className="h-8 w-8 rounded-lg shrink-0" style={{ background: `linear-gradient(135deg, ${p.palette[0]}, ${p.palette[1]})` }} />
+                        <img
+                          src={(p as Product & { customImage?: string }).customImage || getProductDemoPhotos(p.kind, 0)[0]}
+                          alt={p.name}
+                          className="h-9 w-8 rounded-lg object-cover border border-white/10 bg-[#141418] shrink-0"
+                        />
                         <span className="text-slate-200 truncate max-w-[180px]">{p.name}</span>
                       </div>
                     </td>
                     <td className="p-3 text-slate-400">{CAT_BY_ID[p.category]?.name ?? p.category}</td>
                     <td className="p-3 text-slate-200">{formatMoney(p.price, config.currencySymbol)}</td>
                     <td className="p-3">
-                      <select value={stock} onChange={(e) => setStockOverride((s) => ({ ...s, [p.id]: e.target.value as StockStatus }))}
+                      <select value={stock} onChange={(e) => {
+                        const nextStock = e.target.value as StockStatus
+                        setStockOverride((s) => ({ ...s, [p.id]: nextStock }))
+                        const updated = { ...p, stock: nextStock, stockCount: nextStock === 'in_stock' ? Math.max(p.stockCount, 50) : 0 }
+                        setAdded((prev) => prev.some((a) => a.id === p.id) ? prev.map((a) => a.id === p.id ? updated : a) : [updated, ...prev])
+                        fetch('/api/products', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updated) }).catch(() => {})
+                        onAction?.(`Updated stock for "${p.name}" to ${nextStock}`)
+                      }}
                         className={`bg-transparent text-xs rounded-lg px-2 py-1 border ${stock === 'in_stock' ? 'text-emerald-300 border-emerald-400/30' : stock === 'made_on_request' ? 'text-amber-300 border-amber-400/30' : 'text-rose-300 border-rose-400/30'}`}>
                         <option value="in_stock" className="bg-void-900 text-slate-200">In stock</option>
                         <option value="made_on_request" className="bg-void-900 text-slate-200">On request</option>
@@ -399,7 +701,8 @@ function Products() {
                     <td className="p-3 text-right">
                       <div className="flex items-center gap-1 justify-end">
                         <Link to={`/product/${p.slug}`} className="h-7 w-7 grid place-items-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white" title="View"><Eye size={14} /></Link>
-                        <button onClick={() => setHidden((h) => [...h, p.id])} className="h-7 w-7 grid place-items-center rounded-lg text-slate-400 hover:bg-rose-500/15 hover:text-rose-300" title="Archive"><Trash2 size={14} /></button>
+                        <button type="button" onClick={() => startEdit(p)} className="h-7 w-7 grid place-items-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-[#C6A87C] cursor-pointer" title="Edit"><Pencil size={13} /></button>
+                        <button type="button" onClick={() => removeProduct(p)} className="h-7 w-7 grid place-items-center rounded-lg text-slate-400 hover:bg-rose-500/15 hover:text-rose-300 cursor-pointer" title="Delete / Archive"><Trash2 size={14} /></button>
                       </div>
                     </td>
                   </tr>
@@ -416,14 +719,31 @@ function Products() {
 
 // ---------------- Orders ----------------
 const ALL_STATUS: OrderStatus[] = ['placed', 'confirmed', 'processing', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled']
-function Orders() {
+function Orders({ onAction }: { onAction?: (msg: string) => void }) {
   const { t } = useI18n()
   const { config } = useConfig()
   const { orders, quotes, advance, setStatus, cancel, setQuoteStatus } = useOrders()
 
   return (
     <div className="space-y-6">
-      <Header title={t('admin.orders')} sub={`${orders.length} orders · ${quotes.length} quote requests`} />
+      <Header
+        title={t('admin.orders')}
+        sub={`${orders.length} orders · ${quotes.length} quote requests`}
+        action={
+          orders.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                exportOrdersCsv(orders, config.currencySymbol)
+                onAction?.('Exported orders CSV report')
+              }}
+              className="btn-ghost btn-sm text-xs cursor-pointer"
+            >
+              <Download size={14} /> Export CSV
+            </button>
+          ) : undefined
+        }
+      />
 
       {orders.length === 0 ? (
         <div className="border border-white/10 bg-[#0b0b0f] rounded-2xl py-14 text-center text-slate-400">
@@ -455,8 +775,9 @@ function Orders() {
                     </td>
                     <td className="p-3">
                       <div className="flex items-center gap-1 justify-end">
-                        <button onClick={() => advance(o.id)} disabled={o.status === 'delivered' || o.status === 'cancelled'} className="btn-ghost btn-sm !py-1 disabled:opacity-30" title="Advance to next stage"><ChevronRight size={14} /> Advance</button>
-                        <button onClick={() => cancel(o.id)} disabled={o.status === 'cancelled'} className="h-7 w-7 grid place-items-center rounded-lg text-slate-400 hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-30" title="Cancel"><X size={14} /></button>
+                        <button onClick={() => printDdpInvoice(o, config.currencySymbol)} className="h-7 w-7 grid place-items-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-[#C6A87C] cursor-pointer" title="Print DDP Invoice"><Printer size={14} /></button>
+                        <button onClick={() => { advance(o.id); onAction?.(`Advanced order ${o.id}`) }} disabled={o.status === 'delivered' || o.status === 'cancelled'} className="btn-ghost btn-sm !py-1 disabled:opacity-30" title="Advance to next stage"><ChevronRight size={14} /> Advance</button>
+                        <button onClick={() => { cancel(o.id); onAction?.(`Cancelled order ${o.id}`) }} disabled={o.status === 'cancelled'} className="h-7 w-7 grid place-items-center rounded-lg text-slate-400 hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-30" title="Cancel"><X size={14} /></button>
                       </div>
                     </td>
                   </tr>
@@ -797,5 +1118,92 @@ function Toggle({ label, checked, onChange }: { label?: string; checked: boolean
       </button>
       {label && <span className="text-sm text-slate-300">{label}</span>}
     </label>
+  )
+}
+
+
+// ---------------- Inquiries (MongoDB) ----------------
+interface InquiryRow {
+  id: string
+  name: string
+  email: string
+  topic: string
+  orderRef?: string
+  message: string
+  createdAt: string
+  status: 'new' | 'replied'
+}
+
+function InquiriesView() {
+  const [rows, setRows] = useState<InquiryRow[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetch('/api/contact')
+      .then((r) => r.json())
+      .then((d: { ok?: boolean; inquiries?: InquiryRow[] }) => {
+        if (d.ok && Array.isArray(d.inquiries)) setRows(d.inquiries)
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [])
+
+  const markReplied = async (id: string) => {
+    setRows((prev) => prev.map((r) => (r.id === id ? { ...r, status: 'replied' } : r)))
+    await fetch('/api/contact', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, status: 'replied' }),
+    }).catch(() => {})
+  }
+
+  return (
+    <div className="space-y-5">
+      <Header title="Client Inquiries" sub={`${rows.length} messages from /contact in MongoDB`} />
+      {loading ? (
+        <div className="rounded-2xl border border-white/10 bg-[#0b0b0f] p-8 text-center text-xs text-[#9E988E]">
+          Loading inquiries…
+        </div>
+      ) : rows.length === 0 ? (
+        <div className="rounded-2xl border border-white/10 bg-[#0b0b0f] p-10 text-center text-xs text-[#9E988E]">
+          No inquiries yet. Submissions from /contact appear here automatically.
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {rows.map((r) => (
+            <div key={r.id} className="rounded-2xl border border-white/10 bg-[#0b0b0f] p-5 space-y-2">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <span className="font-display text-sm font-medium text-[#F2EFE9]">{r.name}</span>
+                  <span className="text-xs text-[#9E988E] ml-2">{r.email}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 font-mono text-[10px] text-[#C6A87C]">
+                    {r.topic}
+                  </span>
+                  {r.status === 'new' ? (
+                    <button
+                      type="button"
+                      onClick={() => markReplied(r.id)}
+                      className="rounded-full bg-[#F2EFE9] px-3 py-1 text-[10px] font-semibold text-[#09090B] hover:bg-[#E03E36] hover:text-white transition cursor-pointer"
+                    >
+                      Mark Replied
+                    </button>
+                  ) : (
+                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] text-emerald-400">
+                      Replied
+                    </span>
+                  )}
+                </div>
+              </div>
+              {r.orderRef && (
+                <div className="font-mono text-[10px] text-[#9E988E]">Order Ref: {r.orderRef}</div>
+              )}
+              <p className="text-xs text-[#C8C2B8] leading-relaxed">{r.message}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }

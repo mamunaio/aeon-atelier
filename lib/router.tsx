@@ -26,6 +26,8 @@ function withRegionPrefix(to: string, region: RegionCode | null): string {
   if (
     !to.startsWith('/') ||
     to.startsWith('//') ||
+    to === '/admin' ||
+    to.startsWith('/admin/') ||
     extractRegionFromPath(to).region !== null
   ) {
     return to

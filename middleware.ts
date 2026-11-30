@@ -45,10 +45,12 @@ function detectRegionFromRequest(req: NextRequest): RegionCode {
 export function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl
 
-  // Skip Next.js internals, API routes, and static files
+  // Skip Next.js internals, API routes, global admin console, and static files
   if (
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api') ||
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/') ||
     pathname.startsWith('/campaign') ||
     pathname.startsWith('/mockups') ||
     pathname.startsWith('/uploads') ||
@@ -62,6 +64,13 @@ export function middleware(req: NextRequest) {
   const { region, cleanPath } = extractRegionFromPath(pathname)
 
   if (region) {
+    // Strip accidental region prefix from global /admin routes (e.g. /bd/admin -> /admin)
+    if (cleanPath === '/admin' || cleanPath.startsWith('/admin/')) {
+      const cleanUrl = req.nextUrl.clone()
+      cleanUrl.pathname = cleanPath
+      return NextResponse.redirect(cleanUrl)
+    }
+
     // Allow ?geo=xx to switch region even when already on a prefixed URL
     const geoParam = req.nextUrl.searchParams.get('geo')?.toLowerCase()
     if (geoParam && isRegionCode(geoParam) && geoParam !== region) {

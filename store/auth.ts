@@ -61,14 +61,29 @@ export const useAuth = create<AuthState>()(
       verifyOtp: (code, profile) => {
         if (code !== get().pendingOtp) return false
         const existing = get().user
-        set({
-          user: existing ?? makeUser({ name: profile.name || 'AEON Member', phone: profile.phone, email: profile.email }),
-          pendingOtp: null,
-        })
+        const user =
+          existing ??
+          makeUser({ name: profile.name || 'TaioMei Member', phone: profile.phone, email: profile.email })
+        set({ user, pendingOtp: null })
+        if (typeof window !== 'undefined') {
+          fetch('/api/auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(user),
+          }).catch(() => {})
+        }
         return true
       },
       loginEmail: (email, _password, name) => {
-        set({ user: makeUser({ name: name || email.split('@')[0], phone: '', email }) })
+        const user = makeUser({ name: name || email.split('@')[0], phone: '', email })
+        set({ user })
+        if (typeof window !== 'undefined') {
+          fetch('/api/auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(user),
+          }).catch(() => {})
+        }
         return true
       },
       signOut: () => set({ user: null, pendingOtp: null }),
@@ -81,7 +96,7 @@ export const useAuth = create<AuthState>()(
         }),
       removeAddress: (id) =>
         set((s) => (s.user ? { user: { ...s.user, addresses: s.user.addresses.filter((x) => x.id !== id) } } : s)),
-      setStyleProfile: (p) => set((s) => (s.user ? { user: { ...s.user, styleProfile: p } } : { user: makeUser({ name: 'AEON Member', phone: '' , styleProfile: p }) })),
+      setStyleProfile: (p) => set((s) => (s.user ? { user: { ...s.user, styleProfile: p } } : { user: makeUser({ name: 'TaioMei Member', phone: '' , styleProfile: p }) })),
       addPoints: (n) => set((s) => (s.user ? { user: { ...s.user, rewardPoints: s.user.rewardPoints + n } } : s)),
 
       saveDesign: (d) => set((s) => ({ designs: [d, ...s.designs.filter((x) => x.id !== d.id)] })),
