@@ -40,7 +40,7 @@ import { formatMoney } from '../lib/format'
 import type { Product, OrderStatus, Coupon, PaymentMethodConfig, BusinessConfig, StockStatus } from '../types'
 
 // ============================================================
-// AEON Admin Console — self-contained layout (site chrome is
+// TaioMei Admin Console — self-contained layout (site chrome is
 // hidden on /admin). Every business rule shown here is read
 // from / written to the config store — nothing is hard-coded
 // downstream. Analytics blend live order data with a stable
@@ -1192,7 +1192,7 @@ function Settings() {
 function LanguagesView() {
   const { t } = useI18n()
   const usage: Record<string, number> = useMemo(() => {
-    try { return JSON.parse(localStorage.getItem('aeon.langUsage') || '{}') } catch { return {} }
+    try { return JSON.parse(localStorage.getItem('taiomei.langUsage') || '{}') } catch { return {} }
   }, [])
   const total = Object.values(usage).reduce((s, n) => s + n, 0) || 1
 

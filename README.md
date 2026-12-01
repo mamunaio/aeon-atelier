@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="public/favicon.svg" width="96" height="96" alt="AEON Atelier logo" />
+<img src="public/favicon.svg" width="96" height="96" alt="TaioMei logo" />
 
-# AEON Atelier
+# TaioMei
 
 ### _Wear Your Style. Create Your Identity._
 
@@ -144,8 +144,8 @@ flowchart LR
 
 ```bash
 # 1. Clone
-git clone https://github.com/mamunaio/aeon-atelier.git
-cd aeon-atelier
+git clone https://github.com/mamunaio/taiomei.git
+cd taiomei
 
 # 2. Install dependencies
 npm install
@@ -170,7 +170,7 @@ npm run typecheck  # Run the TypeScript compiler (no emit)
 ## 🗂️ Project Structure
 
 ```
-aeon-atelier/
+taiomei/
 ├─ public/
 │  └─ favicon.svg              # Brand "A" monogram (aurora → cyber gradient)
 ├─ src/

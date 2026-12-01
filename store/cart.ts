@@ -49,6 +49,6 @@ export const useCart = create<CartState>()(
       count: () => get().items.reduce((n, i) => n + i.qty, 0),
       subtotal: () => get().items.reduce((n, i) => n + i.price * i.qty, 0),
     }),
-    { name: 'aeon.cart' }
+    { name: 'taiomei.cart' }
   )
 )

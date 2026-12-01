@@ -102,6 +102,6 @@ export const useAuth = create<AuthState>()(
       saveDesign: (d) => set((s) => ({ designs: [d, ...s.designs.filter((x) => x.id !== d.id)] })),
       removeDesign: (id) => set((s) => ({ designs: s.designs.filter((x) => x.id !== id) })),
     }),
-    { name: 'aeon.auth' }
+    { name: 'taiomei.auth' }
   )
 )

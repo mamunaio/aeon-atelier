@@ -1,5 +1,5 @@
 // ============================================================
-// AEON Atelier — Core domain types
+// TaioMei — Core domain types
 // A single source of truth for the whole platform.
 // ============================================================
 

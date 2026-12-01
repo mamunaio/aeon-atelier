@@ -42,7 +42,7 @@ interface I18nCtx {
 }
 
 const Ctx = createContext<I18nCtx | null>(null)
-const STORAGE_KEY = 'aeon.locale'
+const STORAGE_KEY = 'taiomei.locale'
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(() => {
@@ -55,10 +55,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem(STORAGE_KEY, l) } catch {}
     // Track for admin "language usage" analytics
     try {
-      const raw = localStorage.getItem('aeon.langUsage')
+      const raw = localStorage.getItem('taiomei.langUsage')
       const usage = raw ? JSON.parse(raw) : {}
       usage[l] = (usage[l] || 0) + 1
-      localStorage.setItem('aeon.langUsage', JSON.stringify(usage))
+      localStorage.setItem('taiomei.langUsage', JSON.stringify(usage))
     } catch {}
   }, [])
 

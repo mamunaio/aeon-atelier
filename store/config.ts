@@ -86,7 +86,7 @@ export const useConfig = create<ConfigState>()(
         }
       },
     }),
-    { name: 'aeon.config' }
+    { name: 'taiomei.config' }
   )
 )
 

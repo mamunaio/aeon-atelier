@@ -30,6 +30,6 @@ export const useWishlist = create<WishlistState>()(
       inCompare: (id) => get().compareIds.includes(id),
       clearCompare: () => set({ compareIds: [] }),
     }),
-    { name: 'aeon.wishlist' }
+    { name: 'taiomei.wishlist' }
   )
 )

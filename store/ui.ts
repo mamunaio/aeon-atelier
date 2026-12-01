@@ -104,7 +104,7 @@ export const useUI = create<UIState>()(
         }),
     }),
     {
-      name: 'aeon.ui',
+      name: 'taiomei.ui',
       partialize: (s) => ({
         reduceMotion: s.reduceMotion,
         recentlyViewed: s.recentlyViewed,
