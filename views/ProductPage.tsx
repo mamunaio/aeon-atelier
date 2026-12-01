@@ -684,7 +684,7 @@ function Gallery({
   product: Product
   styleIdx: number
   colorIdx: number
-  artRef: React.RefObject<HTMLDivElement>
+  artRef: React.RefObject<HTMLDivElement | null>
   onStyle: (i: number) => void
 }) {
   const { t } = useI18n()

@@ -538,7 +538,7 @@ function Dashboard() {
               <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} vertical={false} />
               <XAxis dataKey="label" tick={CHART.tick} tickLine={false} axisLine={CHART.axisLine} />
               <YAxis tick={CHART.tick} tickLine={false} axisLine={false} width={48} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
-              <Tooltip contentStyle={CHART.tooltip} formatter={(v: number) => [formatMoney(v, sym), t('admin.revenue')]} cursor={{ stroke: 'rgba(255,255,255,0.15)' }} />
+              <Tooltip contentStyle={CHART.tooltip} formatter={(v) => [formatMoney(Number(v ?? 0), sym), t('admin.revenue')]} cursor={{ stroke: 'rgba(255,255,255,0.15)' }} />
               <Area type="monotone" dataKey="revenue" stroke="#a98bff" strokeWidth={2} fill="url(#rev)" />
             </AreaChart>
           </ResponsiveContainer>
@@ -554,7 +554,7 @@ function Dashboard() {
                 <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} horizontal={false} />
                 <XAxis type="number" tick={CHART.tick} tickLine={false} axisLine={CHART.axisLine} />
                 <YAxis type="category" dataKey="name" tick={{ fill: '#94a3b8', fontSize: 11 }} tickLine={false} axisLine={false} width={78} />
-                <Tooltip contentStyle={CHART.tooltip} cursor={{ fill: 'rgba(255,255,255,0.04)' }} formatter={(v: number) => [`${v} pts`, 'Popularity']} />
+                <Tooltip contentStyle={CHART.tooltip} cursor={{ fill: 'rgba(255,255,255,0.04)' }} formatter={(v) => [`${v ?? 0} pts`, 'Popularity']} />
                 <Bar dataKey="value" fill="#12d3e0" radius={[0, 6, 6, 0]} barSize={14} />
               </BarChart>
             </ResponsiveContainer>
@@ -569,7 +569,7 @@ function Dashboard() {
                 <Pie data={groupData} dataKey="value" nameKey="name" innerRadius={48} outerRadius={80} paddingAngle={3} stroke="none">
                   {groupData.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
                 </Pie>
-                <Tooltip contentStyle={CHART.tooltip} formatter={(v: number, n) => [`${v} products`, n as string]} />
+                <Tooltip contentStyle={CHART.tooltip} formatter={(v, n) => [`${v ?? 0} products`, String(n ?? '')]} />
               </PieChart>
             </ResponsiveContainer>
             <div className="space-y-1.5 pr-2">

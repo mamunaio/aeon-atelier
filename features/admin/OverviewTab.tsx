@@ -570,7 +570,7 @@ export function OverviewTab({
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(value: number, name: string) => [`${value}%`, name]}
+                  formatter={(value, name) => [`${value ?? 0}%`, String(name ?? '')]}
                   contentStyle={{
                     backgroundColor: '#0B0B0F',
                     border: '1px solid rgba(255,255,255,0.14)',

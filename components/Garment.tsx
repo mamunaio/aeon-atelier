@@ -1,6 +1,6 @@
 'use client'
 
-import { memo } from 'react'
+import { memo, type ReactElement } from 'react'
 import type { GarmentKind } from '../types'
 
 // ============================================================
@@ -39,7 +39,7 @@ function isLight(hex: string): boolean {
 }
 
 // Each renderer returns SVG children for a 0..200 viewBox.
-const SHAPES: Record<GarmentKind, (c: string, dark: string, light: string, accent: string, seam: string) => JSX.Element> = {
+const SHAPES: Record<GarmentKind, (c: string, dark: string, light: string, accent: string, seam: string) => ReactElement> = {
   tshirt: (c, dark, light, accent, seam) => (
     <g>
       <path d="M60 40 L40 55 L30 80 L45 90 L55 80 L55 165 L145 165 L145 80 L155 90 L170 80 L160 55 L140 40 L120 38 Q100 55 80 38 Z" fill={c} stroke={seam} strokeWidth="1.5" />

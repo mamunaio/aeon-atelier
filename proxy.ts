@@ -42,7 +42,7 @@ function detectRegionFromRequest(req: NextRequest): RegionCode {
   return 'en'
 }
 
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl
 
   // Skip Next.js internals, API routes, global admin console, and static files
