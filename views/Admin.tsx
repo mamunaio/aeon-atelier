@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Package, ShoppingCart, Users, Megaphone, Settings as SettingsIcon, Globe,
   Plus, Trash2, Search, ArrowLeft, Check, X, TrendingUp, TrendingDown, ShoppingBag, Percent,
   Save, RotateCcw, CreditCard, Wallet, Banknote, Store, Sparkles, ChevronRight, Tag, Eye, Database, Mail, Lock, LogOut,
-  Printer, Download, AlertTriangle, Wand2, History, Upload, Pencil,
+  Printer, Download, AlertTriangle, Wand2, History, Upload, Pencil, Shield,
 } from 'lucide-react'
 import {
   ResponsiveContainer, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
@@ -23,8 +23,18 @@ import { getProductDemoPhotos } from '../data/productImages'
 import { OverviewTab } from '../features/admin/OverviewTab'
 import { PrintQueueTab } from '../features/admin/PrintQueueTab'
 import { GeoCampaignsTab, AuditLogTab, type AuditEntry } from '../features/admin/RegionsAuditTabs'
+import { EmailTab } from '../features/admin/EmailTab'
+import { TeamTab } from '../features/admin/TeamTab'
+import {
+  getDefaultTabForRole,
+  hasPermission,
+  ROLE_META,
+  type AdminPermission,
+  type AdminSession,
+} from '../lib/rbac'
 import { exportOrdersCsv, printDdpInvoice } from '../features/admin/exportUtils'
 import { ProductDrawer, type AdminProduct } from '../features/admin/ProductDrawer'
+import { ObsidianSelect } from '../components/ui/ObsidianSelect'
 import { CATEGORIES } from '../data/categories'
 import { formatMoney } from '../lib/format'
 import type { Product, OrderStatus, Coupon, PaymentMethodConfig, BusinessConfig, StockStatus } from '../types'
@@ -46,7 +56,9 @@ type ViewKey =
   | 'customers'
   | 'geo'
   | 'marketing'
+  | 'email'
   | 'audit'
+  | 'team'
   | 'settings'
   | 'languages'
 
@@ -75,6 +87,8 @@ export default function Admin() {
   const [view, setView] = useState<ViewKey>('dashboard')
   const [dbOnline, setDbOnline] = useState<boolean | null>(null)
   const [authed, setAuthed] = useState<boolean | null>(null)
+  const [session, setSession] = useState<AdminSession | null>(null)
+  const [staffEmail, setStaffEmail] = useState('')
   const [passcode, setPasscode] = useState('')
   const [authError, setAuthError] = useState('')
   const [inquiryCount, setInquiryCount] = useState(0)
@@ -83,39 +97,64 @@ export default function Admin() {
   const syncFromServer = useOrders((s) => s.syncFromServer)
   const ordersCount = useOrders((s) => s.orders.length)
 
-  const logAction = (action: string) => {
-    setAuditLogs((prev) => [
-      {
-        id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        action,
-        at: new Date().toISOString(),
-        actor: 'Studio Admin',
-      },
-      ...prev,
-    ])
+  const logAction = (action: string, actorOverride?: AdminSession | null) => {
+    const active = actorOverride ?? session
+    const actorLabel = active
+      ? `${active.name} (${ROLE_META[active.role].label})`
+      : 'Studio Admin'
+    const entry: AuditEntry = {
+      id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      action,
+      at: new Date().toISOString(),
+      actor: actorLabel,
+    }
+    setAuditLogs((prev) => [entry, ...prev].slice(0, 100))
+    fetch('/api/audit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry),
+    }).catch(() => {})
   }
 
   useEffect(() => {
     fetch('/api/admin/auth')
       .then((r) => r.json())
-      .then((d: { authed?: boolean }) => setAuthed(Boolean(d.authed)))
-      .catch(() => setAuthed(false))
+      .then((d: { authed?: boolean; session?: AdminSession | null }) => {
+        setAuthed(Boolean(d.authed))
+        setSession(d.session ?? null)
+      })
+      .catch(() => {
+        setAuthed(false)
+        setSession(null)
+      })
   }, [])
 
   useEffect(() => {
-    if (!authed) return
-    syncFromServer()
+    if (!authed || !session) return
+    if (hasPermission(session.role, 'orders:view')) {
+      syncFromServer()
+    }
     fetch('/api/health')
       .then((r) => r.json())
       .then((d: { ok?: boolean }) => setDbOnline(Boolean(d.ok)))
       .catch(() => setDbOnline(false))
-    fetch('/api/contact')
-      .then((r) => r.json())
-      .then((d: { ok?: boolean; inquiries?: unknown[] }) => {
-        if (d.ok && Array.isArray(d.inquiries)) setInquiryCount(d.inquiries.length)
-      })
-      .catch(() => {})
-  }, [authed, syncFromServer])
+    if (hasPermission(session.role, 'inquiries:view')) {
+      fetch('/api/contact')
+        .then((r) => r.json())
+        .then((d: { ok?: boolean; inquiries?: unknown[] }) => {
+          if (d.ok && Array.isArray(d.inquiries)) setInquiryCount(d.inquiries.length)
+        })
+        .catch(() => {})
+    }
+    if (hasPermission(session.role, 'audit:view')) {
+      fetch('/api/audit', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d: { ok?: boolean; logs?: AuditEntry[] }) => {
+          if (d.ok && Array.isArray(d.logs)) setAuditLogs(d.logs)
+        })
+        .catch(() => {})
+    }
+  }, [authed, session, syncFromServer])
 
   const submitAuth = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -124,58 +163,90 @@ export default function Admin() {
       const res = await fetch('/api/admin/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passcode }),
+        body: JSON.stringify({
+          email: staffEmail.trim() || undefined,
+          passcode,
+        }),
       })
-      const data = (await res.json()) as { ok?: boolean; error?: string }
-      if (data.ok) {
+      const data = (await res.json()) as {
+        ok?: boolean
+        session?: AdminSession | null
+        error?: string
+      }
+      if (data.ok && data.session) {
+        setSession(data.session)
         setAuthed(true)
         setPasscode('')
-        logAction('Unlocked Executive Console')
+        setView(getDefaultTabForRole(data.session.role))
+        logAction('Unlocked Executive Console', data.session)
       } else {
-        setAuthError(data.error || 'Invalid passcode')
+        setAuthError(data.error || 'Invalid credentials')
       }
     } catch {
-      setAuthError('Could not verify passcode')
+      setAuthError('Could not verify credentials')
     }
   }
 
   const logoutAdmin = async () => {
     await fetch('/api/admin/auth', { method: 'DELETE' }).catch(() => {})
     setAuthed(false)
+    setSession(null)
   }
   useHead({ title: `${t('admin.title')} — TaioMei`, description: 'TaioMei business console', path: '/admin' })
 
-  const navGroups: {
+  const allNavGroups: {
     group: string
-    items: { key: ViewKey; label: string; icon: typeof LayoutDashboard; badge?: number }[]
+    items: {
+      key: ViewKey
+      label: string
+      icon: typeof LayoutDashboard
+      permission: AdminPermission
+      badge?: number
+    }[]
   }[] = [
     {
       group: 'Core',
       items: [
-        { key: 'dashboard', label: t('admin.dashboard'), icon: LayoutDashboard },
-        { key: 'orders', label: t('admin.orders'), icon: ShoppingCart, badge: ordersCount || undefined },
-        { key: 'printQueue', label: '3D Print Queue', icon: Wand2 },
-        { key: 'products', label: t('admin.products'), icon: Package },
+        { key: 'dashboard', label: t('admin.dashboard'), icon: LayoutDashboard, permission: 'dashboard:view' },
+        { key: 'orders', label: t('admin.orders'), icon: ShoppingCart, permission: 'orders:view', badge: ordersCount || undefined },
+        { key: 'printQueue', label: '3D Print Queue', icon: Wand2, permission: 'printQueue:view' },
+        { key: 'products', label: t('admin.products'), icon: Package, permission: 'products:view' },
       ],
     },
     {
       group: 'Client Care',
       items: [
-        { key: 'inquiries', label: 'Inquiries', icon: Mail, badge: inquiryCount || undefined },
-        { key: 'customers', label: t('admin.customers'), icon: Users },
+        { key: 'inquiries', label: 'Inquiries', icon: Mail, permission: 'inquiries:view', badge: inquiryCount || undefined },
+        { key: 'customers', label: t('admin.customers'), icon: Users, permission: 'customers:view' },
       ],
     },
     {
       group: 'Growth & System',
       items: [
-        { key: 'geo', label: 'Geo Campaigns', icon: Globe },
-        { key: 'marketing', label: t('admin.marketing'), icon: Megaphone },
-        { key: 'audit', label: 'Audit Log', icon: History },
-        { key: 'settings', label: t('admin.settings'), icon: SettingsIcon },
-        { key: 'languages', label: t('admin.languages'), icon: Globe },
+        { key: 'geo', label: 'Geo Campaigns', icon: Globe, permission: 'geo:manage' },
+        { key: 'marketing', label: t('admin.marketing'), icon: Megaphone, permission: 'marketing:manage' },
+        { key: 'email', label: 'Email & SMTP', icon: Mail, permission: 'email:manage' },
+        { key: 'audit', label: 'Audit Log', icon: History, permission: 'audit:view' },
+        { key: 'team', label: 'Team & Roles', icon: Shield, permission: 'team:manage' },
+        { key: 'settings', label: t('admin.settings'), icon: SettingsIcon, permission: 'settings:manage' },
+        { key: 'languages', label: t('admin.languages'), icon: Globe, permission: 'languages:manage' },
       ],
     },
   ]
+
+  const navGroups = allNavGroups
+    .map((g) => ({
+      ...g,
+      items: g.items.filter((it) => hasPermission(session?.role, it.permission)),
+    }))
+    .filter((g) => g.items.length > 0)
+
+  const allowedKeys = navGroups.flatMap((g) => g.items.map((i) => i.key))
+  useEffect(() => {
+    if (session && allowedKeys.length > 0 && !allowedKeys.includes(view)) {
+      setView(getDefaultTabForRole(session.role))
+    }
+  }, [session, view, allowedKeys])
   const activeNavLabel = navGroups.flatMap((g) => g.items).find((i) => i.key === view)?.label ?? 'Console'
 
   if (authed === null) {
@@ -200,13 +271,22 @@ export default function Admin() {
             TaioMei Console
           </p>
           <h1 className="font-display text-2xl font-medium text-[#F2EFE9] mt-1">Admin Access</h1>
-          <p className="text-xs text-[#9E988E] mt-1">Enter your studio passcode to continue.</p>
+          <p className="text-xs text-[#9E988E] mt-1">
+            Staff email + passcode, or leave email blank for Master Passcode.
+          </p>
+          <input
+            type="email"
+            value={staffEmail}
+            onChange={(e) => setStaffEmail(e.target.value)}
+            placeholder="Staff email (optional for Owner)"
+            className="input mt-5 text-center"
+          />
           <input
             type="password"
             value={passcode}
             onChange={(e) => setPasscode(e.target.value)}
             placeholder="Passcode (default: TAIOMEI2026)"
-            className="input mt-5 text-center"
+            className="input mt-2.5 text-center"
             required
           />
           {authError && <p className="text-xs text-[#E03E36] mt-2">{authError}</p>}
@@ -284,7 +364,15 @@ export default function Admin() {
             ))}
           </nav>
 
-          <div className="p-3.5 border-t border-white/[0.08] hidden lg:block space-y-1">
+          <div className="p-3.5 border-t border-white/[0.08] hidden lg:block space-y-2">
+            {session && (
+              <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-2">
+                <div className="text-xs font-medium text-[#F2EFE9] truncate">{session.name}</div>
+                <div className="font-mono text-[9px] uppercase tracking-wider text-[#C6A87C]">
+                  {ROLE_META[session.role].label}
+                </div>
+              </div>
+            )}
             <Link to="/" className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs text-[#9E988E] hover:text-[#F2EFE9] hover:bg-white/5 transition"><Store size={14} /> View Storefront</Link>
             <button type="button" onClick={logoutAdmin} className="w-full flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs text-[#9E988E] hover:text-[#E03E36] hover:bg-white/5 cursor-pointer transition"><LogOut size={14} /> Lock Console</button>
           </div>
@@ -302,16 +390,18 @@ export default function Admin() {
               <span className="font-medium text-[#F2EFE9]">{activeNavLabel}</span>
             </div>
             <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setView('products')
-                  setCreateToken((n) => n + 1)
-                }}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#F2EFE9] px-3.5 py-1.5 text-[11px] font-semibold text-[#09090B] hover:bg-[#E03E36] hover:text-white transition cursor-pointer"
-              >
-                <Plus size={12} /> New Product
-              </button>
+              {hasPermission(session?.role, 'products:write') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setView('products')
+                    setCreateToken((n) => n + 1)
+                  }}
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#F2EFE9] px-3.5 py-1.5 text-[11px] font-semibold text-[#09090B] hover:bg-[#E03E36] hover:text-white transition cursor-pointer"
+                >
+                  <Plus size={12} /> New Product
+                </button>
+              )}
               <Link
                 to="/"
                 className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[11px] text-[#9E988E] hover:text-[#F2EFE9] hover:border-white/25 transition"
@@ -345,7 +435,9 @@ export default function Admin() {
                 {view === 'customers' && <Customers />}
                 {view === 'geo' && <GeoCampaignsTab onAction={logAction} />}
                 {view === 'marketing' && <Marketing />}
+                {view === 'email' && <EmailTab onAction={logAction} />}
                 {view === 'audit' && <AuditLogTab logs={auditLogs} />}
+                {view === 'team' && <TeamTab onAction={logAction} />}
                 {view === 'settings' && <Settings />}
                 {view === 'languages' && <LanguagesView />}
               </motion.div>
@@ -864,9 +956,15 @@ function Customers() {
 // ---------------- Marketing (coupons) ----------------
 function Marketing() {
   const { t } = useI18n()
-  const { coupons, addCoupon, toggleCoupon } = useConfig()
+  const { coupons, addCoupon, toggleCoupon, removeCoupon } = useConfig()
   const { pushToast } = useUI()
   const [form, setForm] = useState<Coupon>({ code: '', type: 'percent', value: 10, minSpend: 0, label: '', active: true })
+
+  const typeLabels: Record<Coupon['type'], string> = {
+    percent: 'Percent %',
+    fixed: 'Fixed amount',
+    shipping: 'Free shipping',
+  }
 
   const add = (e: React.FormEvent) => {
     e.preventDefault()
@@ -883,31 +981,53 @@ function Marketing() {
       <form onSubmit={add} className="border border-white/10 bg-[#0b0b0f] rounded-2xl p-5 grid sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
         <div><label className="label">Code</label><input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} className="input uppercase" placeholder="SAVE20" required /></div>
         <div><label className="label">Type</label>
-          <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as Coupon['type'] })} className="input">
-            <option value="percent" className="bg-void-900">Percent %</option>
-            <option value="fixed" className="bg-void-900">Fixed amount</option>
-            <option value="shipping" className="bg-void-900">Free shipping</option>
-          </select>
+          <ObsidianSelect
+            value={typeLabels[form.type]}
+            onChange={(label) => {
+              const entry = (Object.entries(typeLabels) as Array<[Coupon['type'], string]>).find(([, v]) => v === label)
+              if (entry) setForm({ ...form, type: entry[0] })
+            }}
+            options={Object.values(typeLabels)}
+          />
         </div>
         <div><label className="label">Value</label><input type="number" min={0} value={form.value} onChange={(e) => setForm({ ...form, value: +e.target.value })} disabled={form.type === 'shipping'} className="input disabled:opacity-40" /></div>
         <div><label className="label">Min spend</label><input type="number" min={0} value={form.minSpend} onChange={(e) => setForm({ ...form, minSpend: +e.target.value })} className="input" /></div>
         <div className="lg:col-span-2"><label className="label">Label</label><input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} className="input" placeholder="Shown to customers" /></div>
-        <div className="lg:col-span-6"><button type="submit" className="btn-primary btn-sm"><Plus size={15} /> Add coupon</button></div>
+        <div className="lg:col-span-6"><button type="submit" className="btn-primary btn-sm cursor-pointer"><Plus size={15} /> Add coupon</button></div>
       </form>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {coupons.map((c) => (
           <div key={c.code} className={`relative border border-white/10 bg-[#0b0b0f] rounded-2xl p-4 border-dashed ${c.active ? 'border-cyber-400/30' : 'border-white/10 opacity-60'}`}>
-            <div className="flex items-start justify-between">
-              <div>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
                 <div className="font-display font-bold text-gradient tracking-wider text-lg">{c.code}</div>
-                <div className="text-xs text-slate-400 mt-0.5">{c.label}</div>
+                <div className="text-xs text-slate-400 mt-0.5 truncate">{c.label}</div>
                 <div className="text-[11px] text-slate-500 mt-1">
                   {c.type === 'percent' ? `${c.value}% off` : c.type === 'fixed' ? `${formatMoney(c.value)} off` : 'Free shipping'}
                   {c.minSpend > 0 && ` · min ${formatMoney(c.minSpend)}`}
                 </div>
               </div>
-              <button onClick={() => toggleCoupon(c.code)} className={`text-xs px-2.5 py-1 rounded-full border ${c.active ? 'text-emerald-300 border-emerald-400/30 bg-emerald-400/10' : 'text-slate-400 border-white/15'}`}>{c.active ? 'Active' : 'Off'}</button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => toggleCoupon(c.code)}
+                  className={`text-xs px-2.5 py-1 rounded-full border cursor-pointer transition ${c.active ? 'text-emerald-300 border-emerald-400/30 bg-emerald-400/10' : 'text-slate-400 border-white/15'}`}
+                >
+                  {c.active ? 'Active' : 'Off'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    removeCoupon(c.code)
+                    pushToast({ kind: 'info', title: 'Coupon deleted', desc: c.code })
+                  }}
+                  className="h-7 w-7 grid place-items-center rounded-lg text-slate-500 hover:bg-rose-500/15 hover:text-rose-300 cursor-pointer transition"
+                  title={`Delete ${c.code}`}
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
             </div>
           </div>
         ))}
@@ -924,6 +1044,10 @@ function Settings() {
   const { pushToast } = useUI()
   const [draft, setDraft] = useState<BusinessConfig>(config)
   const [newPay, setNewPay] = useState({ label: '', kind: 'ewallet' as PaymentMethodConfig['kind'] })
+
+  useEffect(() => {
+    setDraft(config)
+  }, [config])
 
   const num = (k: keyof BusinessConfig) => (e: React.ChangeEvent<HTMLInputElement>) => setDraft({ ...draft, [k]: +e.target.value })
 
@@ -947,10 +1071,37 @@ function Settings() {
   }
   const removePayment = (id: string) => setConfig({ payments: config.payments.filter((p) => p.id !== id) })
 
+  const payKindLabels: Record<PaymentMethodConfig['kind'], string> = {
+    card: 'Card',
+    ewallet: 'E-wallet',
+    bank: 'Bank',
+    cod: 'Cash on delivery',
+    gateway: 'Gateway',
+  }
+
   return (
     <div className="space-y-6">
-      <Header title={t('admin.settings')} sub={t('admin.businessRules') + ' — every value here overrides checkout & delivery logic. Nothing is hard-coded.'}
-        action={<button onClick={() => { reset(); setDraft(config); pushToast({ kind: 'info', title: 'Reset to defaults' }) }} className="btn-ghost btn-sm"><RotateCcw size={14} /> Reset</button>} />
+      <Header
+        title={t('admin.settings')}
+        sub={t('admin.businessRules') + ' — every value here overrides checkout & delivery logic. Nothing is hard-coded.'}
+        action={
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                reset()
+                pushToast({ kind: 'info', title: 'Reset to defaults' })
+              }}
+              className="btn-ghost btn-sm cursor-pointer"
+            >
+              <RotateCcw size={14} /> Reset
+            </button>
+            <button type="button" onClick={saveRules} className="btn-primary btn-sm cursor-pointer">
+              <Save size={14} /> {t('admin.save')}
+            </button>
+          </div>
+        }
+      />
 
       {/* Guest & account rules */}
       <Panel title="Guest & account rules" icon={Users}>
@@ -964,24 +1115,35 @@ function Settings() {
           <Field label="Max orders / customer" hint="Fraud safety ceiling">
             <input type="number" min={0} value={draft.maxOrdersPerCustomer} onChange={num('maxOrdersPerCustomer')} className="input" />
           </Field>
-          <Toggle label="Require OTP verification" checked={draft.requireOtp} onChange={(v) => setDraft({ ...draft, requireOtp: v })} />
-          <Toggle label="Fraud check enabled" checked={draft.fraudCheckEnabled} onChange={(v) => setDraft({ ...draft, fraudCheckEnabled: v })} />
           <Field label="Currency symbol" hint="Displayed with all prices">
             <input value={draft.currencySymbol} onChange={(e) => setDraft({ ...draft, currencySymbol: e.target.value })} className="input" />
           </Field>
+          <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-3 flex items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-medium text-[#F2EFE9]">Require OTP verification</div>
+              <div className="text-[11px] text-[#8E8880]">Verify phone above guest limit</div>
+            </div>
+            <Toggle checked={draft.requireOtp} onChange={(v) => setDraft({ ...draft, requireOtp: v })} />
+          </div>
+          <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-3 flex items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-medium text-[#F2EFE9]">Fraud check enabled</div>
+              <div className="text-[11px] text-[#8E8880]">Screen high-velocity orders</div>
+            </div>
+            <Toggle checked={draft.fraudCheckEnabled} onChange={(v) => setDraft({ ...draft, fraudCheckEnabled: v })} />
+          </div>
         </div>
       </Panel>
 
       {/* Delivery & shipping */}
       <Panel title="Delivery & shipping" icon={Package}>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid sm:grid-cols-2 gap-4">
           <Field label="In-stock delivery (days)">
             <div className="flex items-center gap-2"><input type="number" min={0} value={draft.inStockMinDays} onChange={num('inStockMinDays')} className="input" /><span className="text-slate-500">–</span><input type="number" min={0} value={draft.inStockMaxDays} onChange={num('inStockMaxDays')} className="input" /></div>
           </Field>
           <Field label="On-request delivery (days)">
             <div className="flex items-center gap-2"><input type="number" min={0} value={draft.requestMinDays} onChange={num('requestMinDays')} className="input" /><span className="text-slate-500">–</span><input type="number" min={0} value={draft.requestMaxDays} onChange={num('requestMaxDays')} className="input" /></div>
           </Field>
-          <div />
           <Field label={`Free shipping threshold (${draft.currencySymbol})`}>
             <input type="number" min={0} value={draft.freeShippingThreshold} onChange={num('freeShippingThreshold')} className="input" />
           </Field>
@@ -989,7 +1151,6 @@ function Settings() {
             <input type="number" min={0} value={draft.flatShipping} onChange={num('flatShipping')} className="input" />
           </Field>
         </div>
-        <button onClick={saveRules} className="btn-primary btn-sm mt-5"><Save size={15} /> {t('admin.save')}</button>
       </Panel>
 
       {/* Payments */}
@@ -1002,22 +1163,25 @@ function Settings() {
               <div key={p.id} className="flex items-center gap-3 glass rounded-xl p-3">
                 <div className="h-9 w-9 rounded-lg bg-white/5 grid place-items-center shrink-0"><Icon size={17} className="text-[#C6A87C]" /></div>
                 <div className="flex-1 min-w-0"><div className="text-sm text-slate-200">{p.label}</div><div className="text-xs text-slate-500 capitalize">{p.kind}</div></div>
-                <button onClick={() => removePayment(p.id)} className="h-7 w-7 grid place-items-center rounded-lg text-slate-500 hover:bg-rose-500/15 hover:text-rose-300"><Trash2 size={13} /></button>
+                <button onClick={() => removePayment(p.id)} className="h-7 w-7 grid place-items-center rounded-lg text-slate-500 hover:bg-rose-500/15 hover:text-rose-300 cursor-pointer"><Trash2 size={13} /></button>
                 <Toggle checked={p.enabled} onChange={(v) => setPayment(p.id, v)} />
               </div>
             )
           })}
         </div>
-        <div className="flex items-end gap-2 mt-4 pt-4 border-t border-white/8 flex-wrap">
-          <div className="flex-1 min-w-[160px]"><label className="label">New method name</label><input value={newPay.label} onChange={(e) => setNewPay({ ...newPay, label: e.target.value })} className="input" placeholder="e.g. PayPal, Apple Pay" /></div>
-          <div><label className="label">Type</label>
-            <select value={newPay.kind} onChange={(e) => setNewPay({ ...newPay, kind: e.target.value as PaymentMethodConfig['kind'] })} className="input">
-              <option value="card" className="bg-void-900">Card</option><option value="ewallet" className="bg-void-900">E-wallet</option>
-              <option value="bank" className="bg-void-900">Bank</option><option value="cod" className="bg-void-900">Cash on delivery</option>
-              <option value="gateway" className="bg-void-900">Gateway</option>
-            </select>
+        <div className="flex items-end gap-2.5 mt-4 pt-4 border-t border-white/8 flex-wrap">
+          <div className="flex-1 min-w-[180px]"><label className="label">New method name</label><input value={newPay.label} onChange={(e) => setNewPay({ ...newPay, label: e.target.value })} className="input" placeholder="e.g. PayPal, Apple Pay" /></div>
+          <div className="w-44"><label className="label">Type</label>
+            <ObsidianSelect
+              value={payKindLabels[newPay.kind]}
+              onChange={(label) => {
+                const entry = (Object.entries(payKindLabels) as Array<[PaymentMethodConfig['kind'], string]>).find(([, v]) => v === label)
+                if (entry) setNewPay({ ...newPay, kind: entry[0] })
+              }}
+              options={Object.values(payKindLabels)}
+            />
           </div>
-          <button onClick={addPayment} className="btn-ghost btn-sm"><Plus size={15} /> Add</button>
+          <button type="button" onClick={addPayment} className="btn-ghost btn-sm h-[42px] cursor-pointer"><Plus size={15} /> Add</button>
         </div>
       </Panel>
     </div>
@@ -1112,9 +1276,9 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 }
 function Toggle({ label, checked, onChange }: { label?: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex items-center gap-3 cursor-pointer select-none">
-      <button type="button" onClick={() => onChange(!checked)} className={`relative h-6 w-11 rounded-full transition-colors shrink-0 ${checked ? 'bg-[#C6A87C] text-[#09090B]' : 'bg-white/15'}`}>
-        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${checked ? 'translate-x-5' : 'translate-x-0.5'}`} />
+    <label className="flex items-center gap-3 cursor-pointer select-none shrink-0">
+      <button type="button" onClick={() => onChange(!checked)} className={`relative h-6 w-11 rounded-full transition-colors shrink-0 ${checked ? 'bg-[#C6A87C]' : 'bg-white/15'}`}>
+        <span className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
       </button>
       {label && <span className="text-sm text-slate-300">{label}</span>}
     </label>

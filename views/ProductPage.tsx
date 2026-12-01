@@ -13,6 +13,7 @@ import { boughtTogether, relatedProducts } from '../lib/recommend'
 import { useI18n } from '../i18n'
 import { useHead, productJsonLd } from '../lib/seo'
 import { useConfig } from '../store/config'
+import { useCurrency } from '../store/currency'
 import { useWishlist } from '../store/wishlist'
 import { useUI } from '../store/ui'
 import { useAddToCart } from '../hooks/useAddToCart'
@@ -31,6 +32,7 @@ export default function ProductPage() {
   const { t } = useI18n()
   const product = slug ? PRODUCT_BY_SLUG[slug] : undefined
   const config = useConfig((s) => s.config)
+  const currencyCode = useCurrency((s) => s.code)
   const wishlist = useWishlist()
   const addToCart = useAddToCart()
   const { pushToast, addRecent, setStep } = useUI()
@@ -528,7 +530,7 @@ export default function ProductPage() {
                     <Check size={16} className="text-[#E03E36] mt-0.5 shrink-0" /> {t('delivery.request')} — hand-finished to order.
                   </p>
                   <p className="flex items-start gap-2.5">
-                    <Check size={16} className="text-[#E03E36] mt-0.5 shrink-0" /> Free shipping over {formatMoney(config.freeShippingThreshold)}. Flat {formatMoney(config.flatShipping)} otherwise.
+                    <Check size={16} className="text-[#E03E36] mt-0.5 shrink-0" /> Free shipping over {formatMoney(config.freeShippingThreshold, currencyCode)}. Flat {formatMoney(config.flatShipping, currencyCode)} otherwise.
                   </p>
                   <p className="flex items-start gap-2.5">
                     <Check size={16} className="text-[#E03E36] mt-0.5 shrink-0" /> 14-day easy returns on unworn items.
@@ -563,7 +565,7 @@ export default function ProductPage() {
                         />
                       </div>
                       <div className="text-[11px] text-[#C7C1B8] truncate mt-2">{p.name}</div>
-                      <div className="text-[11px] text-[#F2EFE9] font-medium tabular-nums">{formatMoney(p.price)}</div>
+                      <div className="text-[11px] text-[#F2EFE9] font-medium tabular-nums">{formatMoney(p.price, currencyCode)}</div>
                     </Link>
                     {i < fbt.length && <Plus size={16} className="text-[#9E988E] shrink-0" />}
                   </div>
@@ -573,7 +575,7 @@ export default function ProductPage() {
             <div className="lg:ml-auto text-center lg:text-right">
               <div className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#9E988E]">{t('product.total')}</div>
               <div className="font-display text-2xl font-semibold text-[#F2EFE9] mt-0.5">
-                {formatMoney([product, ...fbt].reduce((n, p) => n + p.price, 0))}
+                {formatMoney([product, ...fbt].reduce((n, p) => n + p.price, 0), currencyCode)}
               </div>
               <button
                 type="button"

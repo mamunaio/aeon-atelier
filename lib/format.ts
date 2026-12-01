@@ -4,7 +4,7 @@ import { getCurrencyMeta, useCurrency, type CurrencyCode } from '../store/curren
 export function formatMoney(amountMyr: number, overrideSymbolOrCode?: string): string {
   const activeCode = useCurrency.getState().code
   const meta = getCurrencyMeta(
-    (overrideSymbolOrCode && ['USD', 'EUR', 'GBP', 'MYR', 'SGD', 'JPY'].includes(overrideSymbolOrCode)
+    (overrideSymbolOrCode && ['USD', 'EUR', 'GBP', 'MYR', 'SGD', 'JPY', 'CNY', 'BDT'].includes(overrideSymbolOrCode)
       ? overrideSymbolOrCode
       : activeCode) as CurrencyCode
   )

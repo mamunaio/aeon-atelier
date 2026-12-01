@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { ShoppingBag, Palette, Move, Search, Ruler, Scissors } from 'lucide-react'
 import { Garment } from '../../components/Garment'
 import { formatMoney } from '../../lib/format'
+import { useCurrency } from '../../store/currency'
 import { customizableProducts, FABRIC_META, LOCATION_META } from './config'
 import { useCustomizerStore } from './useCustomizerStore'
 import type { CustomizableProduct, CustomizerLocation } from './types'
@@ -54,6 +55,7 @@ export function LeftControls({ activeProduct }: { activeProduct: CustomizablePro
     setMeasurement,
     setLocation,
   } = useCustomizerStore()
+  const currencyCode = useCurrency((s) => s.code)
   const [query, setQuery] = useState('')
   const locations = Object.keys(activeProduct.mockups) as CustomizerLocation[]
 
@@ -122,7 +124,7 @@ export function LeftControls({ activeProduct }: { activeProduct: CustomizablePro
                     {p.name}
                   </div>
                   <div className="text-[10px] font-mono text-[#9E988E] mt-0.5 tabular-nums">
-                    {formatMoney(p.basePrice)}
+                    {formatMoney(p.basePrice, currencyCode)}
                   </div>
                 </div>
               </button>

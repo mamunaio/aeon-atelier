@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { getDb } from '../../../lib/mongodb'
+import { requirePermission } from '../../../lib/adminAuth'
+import { sendContactEmails } from '../../../lib/mailer'
 
 interface ContactInquiry {
   id: string
@@ -14,7 +16,9 @@ interface ContactInquiry {
 
 const COLLECTION = 'contact_inquiries'
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const denied = requirePermission(req, 'inquiries:view')
+  if (denied) return denied
   try {
     const db = await getDb()
     const inquiries = await db
@@ -51,6 +55,7 @@ export async function POST(req: NextRequest) {
     }
     const db = await getDb()
     await db.collection<ContactInquiry>(COLLECTION).insertOne(inquiry)
+    void sendContactEmails(inquiry).catch(() => {})
     return NextResponse.json({ ok: true, inquiry }, { status: 201 })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to save inquiry'

@@ -14,12 +14,14 @@ import { BackToTop } from '../ui/BackToTop'
 import { SearchOverlay } from '../SearchOverlay'
 import { useUI } from '../../store/ui'
 import { useCurrency } from '../../store/currency'
+import { useConfig } from '../../store/config'
 import { extractRegionFromPath, REGION_MAP } from '../../data/regions'
 
 function RegionCurrencySync() {
   const pathname = usePathname() || '/'
   const setCurrency = useCurrency((s) => s.setCurrency)
   useEffect(() => {
+    useCurrency.persist.rehydrate()
     const { region } = extractRegionFromPath(pathname)
     if (region && REGION_MAP[region]) {
       setCurrency(REGION_MAP[region].currency)
@@ -46,6 +48,11 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.classList.toggle('reduce-motion', reduceMotion)
   }, [reduceMotion])
+
+  useEffect(() => {
+    useConfig.getState().syncFromServer()
+    useCurrency.getState().syncRatesFromServer()
+  }, [])
 
   return (
     <div className="min-h-screen flex flex-col noise-overlay">

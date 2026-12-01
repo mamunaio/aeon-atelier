@@ -1,10 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { getDb } from '../../../lib/mongodb'
+import { requirePermission } from '../../../lib/adminAuth'
+import { sendQuoteEmails } from '../../../lib/mailer'
 import type { EventQuoteRequest } from '../../../types'
 
 const COLLECTION = 'event_quotes'
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const denied = requirePermission(req, 'orders:view')
+  if (denied) return denied
   try {
     const db = await getDb()
     const quotes = await db
@@ -32,6 +36,7 @@ export async function POST(req: NextRequest) {
       { $set: quote },
       { upsert: true }
     )
+    void sendQuoteEmails(quote).catch(() => {})
     return NextResponse.json({ ok: true, quote }, { status: 201 })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to save event quote'
@@ -40,6 +45,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const denied = requirePermission(req, 'orders:manage')
+  if (denied) return denied
   try {
     const body = (await req.json()) as { id?: string; status?: EventQuoteRequest['status'] }
     if (!body?.id || !body?.status) {

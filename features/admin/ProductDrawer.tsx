@@ -56,7 +56,7 @@ export function ProductDrawer({ open, product, currencySymbol, onClose, onSave }
       setName(product.name)
       setCategoryName(cat?.name ?? CATEGORIES[0].name)
       setPrice(String(product.price))
-      setOriginalPrice(product.originalPrice ? String(product.originalPrice) : '')
+      setOriginalPrice(product.compareAt ? String(product.compareAt) : '')
       setStock(product.stock)
       setStockCount(String(product.stockCount ?? 0))
       setGender(product.gender)
@@ -140,7 +140,7 @@ export function ProductDrawer({ open, product, currencySymbol, onClose, onSave }
 
     const finalColors = colors.length ? colors : [COLOR_PRESETS[0]]
     const finalSizes = sizes.length ? sizes : [sizeOptions[1] ?? sizeOptions[0]]
-    const finalFabrics = fabrics.length ? fabrics : [FABRICS[0].name]
+    const finalFabrics = fabrics.length ? fabrics : [FABRICS[0]]
 
     const built: AdminProduct = {
       id,
@@ -153,7 +153,7 @@ export function ProductDrawer({ open, product, currencySymbol, onClose, onSave }
       kind: selectedCat.kind,
       description: description.trim() || 'Precision-cut silhouette crafted by TaioMei Atelier.',
       price: parsedPrice,
-      originalPrice: originalPrice ? Number(originalPrice) : undefined,
+      compareAt: originalPrice ? Number(originalPrice) : undefined,
       currency: 'MYR',
       rating: product?.rating ?? 5.0,
       reviewCount: product?.reviewCount ?? 0,

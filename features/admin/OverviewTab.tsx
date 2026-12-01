@@ -42,14 +42,19 @@ type RangeKey = '7D' | '30D' | '90D'
 type DataMode = 'blended' | 'live'
 type RegionScope = 'ALL' | 'US' | 'SG' | 'MY' | 'BD' | 'EU' | 'CN'
 
-const REGION_OPTIONS: Array<{ code: RegionScope; label: string; countries: string[] }> = [
-  { code: 'ALL', label: 'All Regions', countries: [] },
-  { code: 'BD', label: 'Bangladesh (BD)', countries: ['bangladesh', 'bd'] },
-  { code: 'MY', label: 'Malaysia (MY)', countries: ['malaysia', 'my'] },
-  { code: 'SG', label: 'Singapore (SG)', countries: ['singapore', 'sg'] },
-  { code: 'US', label: 'United States (US)', countries: ['united states', 'usa', 'us'] },
-  { code: 'EU', label: 'Europe (EU)', countries: ['europe', 'eu', 'uk', 'germany', 'france'] },
-  { code: 'CN', label: 'China (CN)', countries: ['china', 'cn'] },
+const REGION_OPTIONS: Array<{
+  code: RegionScope
+  label: string
+  currency: string
+  countries: string[]
+}> = [
+  { code: 'ALL', label: 'All Regions', currency: 'USD', countries: [] },
+  { code: 'BD', label: 'Bangladesh (BD)', currency: 'BDT', countries: ['bangladesh', 'bd'] },
+  { code: 'MY', label: 'Malaysia (MY)', currency: 'MYR', countries: ['malaysia', 'my'] },
+  { code: 'SG', label: 'Singapore (SG)', currency: 'SGD', countries: ['singapore', 'sg'] },
+  { code: 'US', label: 'United States (US)', currency: 'USD', countries: ['united states', 'usa', 'us'] },
+  { code: 'EU', label: 'Europe (EU)', currency: 'EUR', countries: ['europe', 'eu', 'uk', 'germany', 'france'] },
+  { code: 'CN', label: 'China (CN)', currency: 'CNY', countries: ['china', 'cn'] },
 ]
 
 const REGION_COLORS = ['#C6A87C', '#F2EFE9', '#E03E36', '#10B981', '#8E8880', '#52525B']
@@ -86,11 +91,9 @@ export function OverviewTab({
   const [range, setRange] = useState<RangeKey>('30D')
   const [regionScope, setRegionScope] = useState<RegionScope>('ALL')
   const [dataMode, setDataMode] = useState<DataMode>('blended')
-  const sym = config.currencySymbol
-
   const pointsCount = range === '7D' ? 7 : range === '30D' ? 12 : 18
-
   const activeRegionMeta = REGION_OPTIONS.find((r) => r.code === regionScope) ?? REGION_OPTIONS[0]
+  const sym = regionScope === 'ALL' ? (config.currency || 'USD') : activeRegionMeta.currency
   const regionWeight =
     regionScope === 'ALL'
       ? 1
@@ -129,11 +132,11 @@ export function OverviewTab({
   const totalOrders = baseOrders + filteredOrders.length
   const aov = totalOrders ? Math.round(totalRevenue / totalOrders) : 0
   const bespokeOrders = filteredOrders.filter((o) =>
-    o.items.some((it) => Boolean(it.customizationLabel || it.customizationSnapshot))
+    o.items.some((it) => Boolean(it.customizationLabel || it.customization?.length || it.previewImage))
   )
   const bespokeOrdersCount = bespokeOrders.length
   const rtwOrders = filteredOrders.filter(
-    (o) => !o.items.some((it) => Boolean(it.customizationLabel || it.customizationSnapshot))
+    (o) => !o.items.some((it) => Boolean(it.customizationLabel || it.customization?.length || it.previewImage))
   )
   const liveBespokeAov = bespokeOrdersCount
     ? Math.round(bespokeOrders.reduce((s, o) => s + o.total, 0) / bespokeOrdersCount)
@@ -159,7 +162,7 @@ export function OverviewTab({
   const repeatCustomers = Array.from(customerMap.values()).filter((c) => c > 1).length
   const liveRepeatRate = uniqueCustomers ? Math.round((repeatCustomers / uniqueCustomers) * 100) : 0
   const fulfilledCount = filteredOrders.filter(
-    (o) => o.status === 'shipped' || o.status === 'delivered'
+    (o) => o.status === 'shipped' || o.status === 'out_for_delivery' || o.status === 'delivered'
   ).length
   const liveSlaPct = filteredOrders.length
     ? Math.round((fulfilledCount / filteredOrders.length) * 100)
@@ -168,15 +171,17 @@ export function OverviewTab({
   // Step 4: TaioMei Atelier Intelligence calculations
   const pipelineStages = useMemo(() => {
     const stages = [
-      { key: 'pending', label: 'Pending', demoPct: 0.06, bar: 'bg-amber-400' },
-      { key: 'confirmed', label: 'Confirmed', demoPct: 0.14, bar: 'bg-[#C6A87C]' },
-      { key: 'printing', label: '3D Printing', demoPct: 0.18, bar: 'bg-violet-400' },
-      { key: 'shipped', label: 'Shipped', demoPct: 0.24, bar: 'bg-sky-400' },
-      { key: 'delivered', label: 'Delivered', demoPct: 0.38, bar: 'bg-emerald-400' },
+      { key: 'placed', statuses: ['placed'], label: 'Placed (Awaiting)', demoPct: 0.06, bar: 'bg-amber-400' },
+      { key: 'confirmed', statuses: ['confirmed'], label: 'Confirmed', demoPct: 0.14, bar: 'bg-[#C6A87C]' },
+      { key: 'processing', statuses: ['processing', 'packed'], label: 'Tailoring & Packed', demoPct: 0.18, bar: 'bg-violet-400' },
+      { key: 'shipped', statuses: ['shipped', 'out_for_delivery'], label: 'Shipped & Transit', demoPct: 0.24, bar: 'bg-sky-400' },
+      { key: 'delivered', statuses: ['delivered'], label: 'Delivered', demoPct: 0.38, bar: 'bg-emerald-400' },
     ] as const
 
     const raw = stages.map((st) => {
-      const liveCount = filteredOrders.filter((o) => o.status === st.key).length
+      const liveCount = filteredOrders.filter((o) =>
+        (st.statuses as readonly string[]).includes(o.status)
+      ).length
       const demoCount = dataMode === 'live' ? 0 : Math.round(baseOrders * st.demoPct)
       return { ...st, count: liveCount + demoCount }
     })
@@ -232,12 +237,12 @@ export function OverviewTab({
   }, [filteredOrders, dataMode])
 
   const openRequests = quotes.filter((q) => q.status === 'new').length + inquiryCount
-  const pendingOrdersCount = filteredOrders.filter((o) => o.status === 'pending').length
+  const pendingOrdersCount = filteredOrders.filter((o) => o.status === 'placed').length
   const printQueueCount = filteredOrders.filter(
     (o) =>
       o.status !== 'delivered' &&
       o.status !== 'cancelled' &&
-      o.items.some((it) => Boolean(it.customizationLabel || it.customizationSnapshot))
+      o.items.some((it) => Boolean(it.customizationLabel || it.customization?.length || it.previewImage))
   ).length
   const lowStockCount = useMemo(
     () => PRODUCTS.filter((p) => p.stock !== 'in_stock' || (p.stockCount ?? 0) <= 10).length,
@@ -461,8 +466,8 @@ export function OverviewTab({
           delta={dataMode === 'live' ? `${liveSlaPct}% SLA` : '+4.6%'}
           sub={
             dataMode === 'live'
-              ? `${uniqueCustomers} unique clients · ${fulfilledCount} fulfilled`
-              : `98.4% On-time DDP · ${uniqueCustomers || 814} clients`
+              ? `${uniqueCustomers} unique ${uniqueCustomers === 1 ? 'client' : 'clients'} · ${fulfilledCount} fulfilled`
+              : `98.4% On-time DDP · ${uniqueCustomers || 814} ${uniqueCustomers === 1 ? 'client' : 'clients'}`
           }
           icon={Users}
           accent="emerald"
@@ -516,12 +521,14 @@ export function OverviewTab({
                 <Tooltip
                   contentStyle={{
                     backgroundColor: '#0B0B0F',
-                    border: '1px solid rgba(255,255,255,0.12)',
+                    border: '1px solid rgba(255,255,255,0.14)',
                     borderRadius: '12px',
                     color: '#F2EFE9',
                     fontSize: '12px',
-                    boxShadow: '0 16px 40px rgba(0,0,0,0.7)',
+                    boxShadow: '0 16px 40px rgba(0,0,0,0.75)',
                   }}
+                  itemStyle={{ color: '#F2EFE9' }}
+                  labelStyle={{ color: '#C6A87C', marginBottom: '2px' }}
                 />
                 <Area
                   type="monotone"
@@ -529,6 +536,7 @@ export function OverviewTab({
                   stroke="#C6A87C"
                   strokeWidth={2}
                   fill="url(#taioGoldGrad)"
+                  isAnimationActive={false}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -555,19 +563,24 @@ export function OverviewTab({
                   outerRadius={72}
                   paddingAngle={3}
                   stroke="none"
+                  isAnimationActive={false}
                 >
                   {REGIONAL_MIX.map((entry, idx) => (
                     <Cell key={entry.code} fill={REGION_COLORS[idx % REGION_COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip
+                  formatter={(value: number, name: string) => [`${value}%`, name]}
                   contentStyle={{
                     backgroundColor: '#0B0B0F',
-                    border: '1px solid rgba(255,255,255,0.12)',
+                    border: '1px solid rgba(255,255,255,0.14)',
                     borderRadius: '12px',
                     color: '#F2EFE9',
                     fontSize: '12px',
+                    boxShadow: '0 16px 40px rgba(0,0,0,0.75)',
                   }}
+                  itemStyle={{ color: '#F2EFE9', fontWeight: 500 }}
+                  labelStyle={{ color: '#C6A87C' }}
                 />
               </PieChart>
             </ResponsiveContainer>
@@ -754,7 +767,7 @@ export function OverviewTab({
             <div className="space-y-2.5">
               {filteredOrders.slice(0, 5).map((o) => {
                 const isBespoke = o.items.some((it) =>
-                  Boolean(it.customizationLabel || it.customizationSnapshot)
+                  Boolean(it.customizationLabel || it.customization?.length || it.previewImage)
                 )
                 const units = o.items.reduce((s, it) => s + it.qty, 0)
                 return (

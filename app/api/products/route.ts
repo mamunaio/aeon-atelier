@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { getDb } from '../../../lib/mongodb'
+import { requirePermission } from '../../../lib/adminAuth'
 import type { Product } from '../../../types'
 
 const COLLECTION = 'custom_products'
@@ -20,6 +21,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const denied = requirePermission(req, 'products:write')
+  if (denied) return denied
   try {
     const product = (await req.json()) as Product
     if (!product?.id || !product?.name) {
@@ -37,6 +40,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const denied = requirePermission(req, 'products:delete')
+  if (denied) return denied
   try {
     const id = req.nextUrl.searchParams.get('id')
     if (!id) {

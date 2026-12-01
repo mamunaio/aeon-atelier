@@ -76,7 +76,7 @@ const PHOTO_POOL: Record<GarmentKind, string[]> = {
     'https://commons.wikimedia.org/wiki/Special:FilePath/Basecap_New_York_Yankees.jpg?width=640',
   ],
   hat: [
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Fedora_hat.jpg?width=640',
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Basecap_New_York_Yankees.jpg?width=640',
     'https://commons.wikimedia.org/wiki/Special:FilePath/Baseball_cap.jpg?width=640',
   ],
   belt: [
